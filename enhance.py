@@ -2620,6 +2620,28 @@ def _record_absorbed(target,row,reason):
     target["absorbed_records"]=trail[-50:]
 
 
+def hold_sitemap_discoveries(data):
+    """Pages found only through a sitemap stay in Needs Review until an Admin decides.
+
+    Sitemaps also list old or undated pages (e.g. past Mobily Pay flash offers), so a
+    sitemap discovery must not raise Campaign or Merchant Offer KPIs on its own. The
+    automatic classification is kept as the suggested record type.
+    """
+    held=0
+    for item in data.get("items",[]):
+        if item.get("discovery_section")!="sitemap":continue
+        if item.get("review_approved") or item.get("review_decision"):continue
+        if item.get("content_type") in {"campaign","merchant_offer"}:
+            item["suggested_record_type"]=item["content_type"]
+            item["content_type"]="review"
+            held+=1
+        if item.get("content_type")=="review":
+            item["review_required"]=True
+            item["current_status"]="Needs Review"
+            item["review_reasons"]=list(dict.fromkeys((item.get("review_reasons") or [])+["new_official_item_from_sitemap"]))
+    return held
+
+
 def consolidate_duplicates(data):
     """Physically remove duplicate campaigns and merge official evidence into one record.
 
@@ -3162,6 +3184,7 @@ def main():
     scan_summary=rescan_needs_review(data,config)
     normalize_winner_announcements(data)
     enforce_record_integrity(data,config)
+    scan_summary["sitemap_discoveries_held"]=hold_sitemap_discoveries(data)
     scan_summary["counted_duplicates_removed"]=consolidate_duplicates(data)
     scan_summary["review_duplicates_removed"]=consolidate_review_duplicates(data,config)
 

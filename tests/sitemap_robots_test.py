@@ -113,4 +113,16 @@ rows, status = monitor.website_items(ChallengePage(), mobily, zero_source, CONFI
 assert rows == [] and status["success"] is False and status["zero_items"] is True, status
 assert status["diagnostic_page_title"] == "Attention Required! | Cloudflare", status
 
+# Sitemap discoveries never raise KPIs without an Admin decision.
+import enhance  # noqa: E402
+held_data = {"items": [
+    dict(rows[0] if False else {}, id="s1", discovery_section="sitemap", content_type="campaign", competitor_id="mobily-pay"),
+    dict(id="s2", discovery_section="sitemap", content_type="campaign", competitor_id="mobily-pay", review_approved=True),
+    dict(id="s3", discovery_section="current", content_type="campaign", competitor_id="mobily-pay"),
+]}
+assert enhance.hold_sitemap_discoveries(held_data) == 1
+by = {r["id"]: r for r in held_data["items"]}
+assert by["s1"]["content_type"] == "review" and by["s1"]["suggested_record_type"] == "campaign" and by["s1"]["review_required"]
+assert by["s2"]["content_type"] == "campaign" and by["s3"]["content_type"] == "campaign"
+
 print("Sitemap discovery and robots policy tests passed")
