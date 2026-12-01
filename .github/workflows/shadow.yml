@@ -1,0 +1,118 @@
+name: Shadow run (no commit, no deploy)
+
+# Runs the full collection + enhancement pipeline from a `shadow/**` branch against the
+# live competitor sites and compares the result with the branch's current data.json.
+# It never commits, never pushes and never deploys; results are uploaded as an artifact
+# and written to the job summary.
+on:
+  push:
+    branches: ["shadow/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shadow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Resolve Playwright version
+        id: playwright-version
+        shell: bash
+        run: echo "version=$(python -c 'import importlib.metadata; print(importlib.metadata.version("playwright"))')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright Chromium
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}-chromium
+
+      - name: Install Playwright system dependencies
+        run: python -m playwright install-deps chromium
+
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: python -m playwright install chromium
+
+      - name: Run regression tests
+        shell: bash
+        run: |
+          node tests/chart_renderer_test.mjs
+          node tests/worker_refresh_test.mjs
+          node tests/worker_review_test.mjs
+          node tests/worker_assets_test.mjs
+          node tests/worker_security_test.mjs
+          python tests/classification_regression_test.py
+          python tests/review_apply_test.py
+          python tests/dedup_safety_test.py
+          python tests/parser_card_scope_test.py
+          python tests/social_intake_test.py
+          python tests/sitemap_robots_test.py
+          python tests/alinma_dedup_hotfix_test.py
+
+      - name: Pre-flight checks
+        run: |
+          python preflight_check.py
+          python monitor.py --validate-only
+
+      - name: Keep baseline copies
+        run: |
+          mkdir -p shadow-out
+          cp data.json shadow-out/baseline-data.json
+
+      - name: Collect (live sites)
+        run: python monitor.py --competitor all --request-id "shadow-${{ github.run_id }}"
+
+      - name: Enhance (AI disabled by config)
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python enhance.py --competitor all
+
+      - name: Post-flight checks (recorded, does not stop the report)
+        id: postflight
+        shell: bash
+        run: |
+          set +e
+          python postflight_check.py > shadow-out/postflight.txt 2>&1
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          cat shadow-out/postflight.txt
+
+      - name: Comparison report
+        if: always()
+        shell: bash
+        run: |
+          cp data.json shadow-out/shadow-data.json
+          cp state.json shadow-out/shadow-state.json
+          python tools/shadow_report.py shadow-out/baseline-data.json shadow-out/shadow-data.json shadow-out/report.md
+          {
+            echo "Post-flight exit code: ${{ steps.postflight.outputs.exit }}"
+            echo '```'
+            cat shadow-out/postflight.txt
+            echo '```'
+            cat shadow-out/report.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload shadow results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shadow-results
+          path: shadow-out/
+          retention-days: 14

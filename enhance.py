@@ -2705,6 +2705,7 @@ def consolidate_review_duplicates(data,config):
         for row in remaining:
             if row is keeper:continue
             merge_into_campaign(keeper,row)
+            _record_absorbed(keeper,row,"same_official_url_review")
             keeper["review_reasons"]=list(dict.fromkeys((keeper.get("review_reasons") or [])+(row.get("review_reasons") or [])))
             remove.add(row.get("id"));redirect[row.get("id")]=keeper.get("id")
     if remove:

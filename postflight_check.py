@@ -208,6 +208,79 @@ for i in items:
         if countsum!=reported:fail(f'{iid}: social platform counts sum to {countsum}, total is {reported}')
         if int(i.get('social_platform_count') or 0)!=platform_count:fail(f'{iid}: social_platform_count is inconsistent')
 
+# ---------------------------------------------------------------------------
+# Collection-integrity guards (added after the 2026-12 audit: these defects all
+# passed the checks above).
+# ---------------------------------------------------------------------------
+def _parse_ts(v):
+    try:
+        t=datetime.fromisoformat(str(v).replace('Z','+00:00'))
+        return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
+    except Exception:return None
+
+STATE=BASE/'state.json'
+try:state_payload=json.loads(STATE.read_text(encoding='utf-8')) if STATE.exists() else {}
+except Exception:state_payload={}
+state_rows=state_payload.get('items') or {}
+state_rows=list(state_rows.values()) if isinstance(state_rows,dict) else list(state_rows)
+run_stamp=_parse_ts(state_payload.get('updated_at'))
+
+def _seen_this_run(row):
+    seen=_parse_ts(row.get('last_seen'))
+    return bool(run_stamp and seen and abs((run_stamp-seen).total_seconds())<=120)
+
+# 1) Card contamination: an offer scraped in this run must not carry other offers' titles.
+fresh_web=[i for i in items if i.get('source_type')=='website' and i.get('official_discovery') and _seen_this_run(i)]
+titles_by_comp={}
+for i in items:
+    if i.get('source_type')=='website' and i.get('official_discovery'):
+        t=str(i.get('title') or '').strip()
+        if len(t)>=12:titles_by_comp.setdefault(i.get('competitor_id'),set()).add(t)
+contaminated=[]
+for i in fresh_web:
+    snippet=str(i.get('snippet') or '')
+    others=[t for t in titles_by_comp.get(i.get('competitor_id'),()) if t!=i.get('title') and t in snippet]
+    if len(others)>=2:contaminated.append(i)
+if contaminated:
+    fail(f"{len(contaminated)} offer(s) scraped this run contain other offers' titles in their snippet (listing card scope is broken), e.g. {contaminated[0].get('id')}")
+
+# 2) No official page scraped in this run may disappear without a same-URL record.
+def _slug(u):
+    path=(urlsplit(str(u or '')).path or '').rstrip('/')
+    return re.sub(r'\.(?:html?|aspx|php)$','',path.rsplit('/',1)[-1].casefold())
+
+represented=set()
+for i in items:
+    primaries=[i.get(f) for f in ('link','official_campaign_page_url','primary_official_source_url') if i.get(f)]
+    for u in primaries:represented.add(url_id(u))
+    # An alternate URL counts only when it is the same offer (language twin); a record
+    # that absorbed unrelated offers' URLs must not make those offers look represented.
+    primary_slugs={_slug(u) for u in primaries}
+    for u in i.get('alternate_official_source_urls') or []:
+        if _slug(u) in primary_slugs:represented.add(url_id(u))
+    for a in i.get('absorbed_records') or []:
+        if isinstance(a,dict) and a.get('url'):represented.add(url_id(a['url']))
+lost=[]
+for row in state_rows:
+    if row.get('source_type')!='website' or row.get('active') is False or not _seen_this_run(row):continue
+    u=row.get('official_campaign_page_url') or row.get('link')
+    if u and row.get('id') not in byid and url_id(u) not in represented:lost.append(row)
+if lost:
+    fail(f"{len(lost)} official page(s) scraped this run are missing from data.json with no same-URL record, e.g. {lost[0].get('title')!r} {lost[0].get('link')}")
+
+# 3) A listing that yields zero offers must not be reported as healthy.
+for st in data.get('source_status',[]):
+    if st.get('source_type')=='website' and st.get('success') and int(st.get('item_count') or 0)==0 and 'cashback-terms' not in str(st.get('source_key')):
+        fail(f"{st.get('source_key')}: reported success with 0 offers")
+
+# 4) Warning: most dated offers of one competitor sharing one end date suggests a parsing error.
+from collections import Counter as _Counter
+for comp in valid_comp:
+    ends=[str(i.get('end_date'))[:10] for i in items if i.get('competitor_id')==comp and i.get('source_type')=='website' and i.get('active') is not False and i.get('end_date')]
+    if len(ends)>=8:
+        date,count=_Counter(ends).most_common(1)[0]
+        if count/len(ends)>=0.6:warn(f"{comp}: {count}/{len(ends)} active website offers share end date {date}; check listing date extraction")
+
 if errors:
     print('POST-FLIGHT FAILED')
     for x in errors:print(' -',x)
