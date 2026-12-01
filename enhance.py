@@ -1809,6 +1809,25 @@ def _specific_official_identities(item,config):
     return identities
 
 
+def _promotion_cluster_key(item):
+    """Group posts that describe the same concrete promotion of one competitor.
+
+    Posts are grouped only on concrete evidence (corridor countries, offer values and
+    concrete mechanics). Posts without such evidence are reviewed one by one.
+    """
+    text=clean(f"{item.get('title','')} {item.get('snippet','')}",12000).casefold()
+    corridors=tuple(sorted({str(c).casefold() for c in (item.get("corridors") or []) if c}))
+    values=tuple(sorted(_offer_match_values(text)))
+    mechanics=tuple(sorted(_semantic_campaign_tags(item)&_CONCRETE_MECHANIC_TAGS))
+    if not corridors and not values:
+        # Identical reposts (same caption on several platforms) still form one group.
+        caption=re.sub(r"[^\w]+"," ",clean(item.get("title"),400).casefold(),flags=re.U).strip()[:80]
+        if len(caption)>=20:
+            return ("caption",item.get("competitor_id"),caption)
+        return ("solo",item.get("id"))
+    return ("promo",item.get("competitor_id"),corridors,values,mechanics)
+
+
 def rescan_needs_review(data,config):
     """Reconcile every Needs Review row with all known records, then clear routine content.
 
@@ -1816,13 +1835,44 @@ def rescan_needs_review(data,config):
     to an existing record; unmatched promotional posts remain Potential Campaign/Merchant Offer;
     ordinary non-promotional posts leave the review queue as Awareness.
     """
-    rows=data.get("items",[]);before=sum(i.get("active") is not False and i.get("review_required") for i in rows)
+    rows=data.get("items",[]);before=sum(bool(i.get("active") is not False and i.get("review_required")) for i in rows)
     targets=[i for i in rows if i.get("content_type") in {"campaign","merchant_offer"} and i.get("source_type")!="social" and not i.get("deleted")]
     byid={i.get("id"):i for i in targets if i.get("id")}
     url_targets=defaultdict(list)
     for target in targets:
         for identity in _specific_official_identities(target,config):url_targets[(target.get("competitor_id"),identity)].append(target)
-    summary={"review_before":before,"linked_social":0,"matched_website_duplicates":0,"awareness_cleared":0,"potential_campaigns":0,"potential_merchant_offers":0,"stale_reasons_cleared":0}
+    summary={"review_before":before,"linked_social":0,"matched_website_duplicates":0,"awareness_cleared":0,"potential_campaigns":0,"potential_merchant_offers":0,"stale_reasons_cleared":0,"promotional_intake":0}
+
+    # Promotional intake. New social posts used to enter review only when they looked
+    # like winner announcements, so concrete promotions (e.g. "zero transfer fees to
+    # Egypt") stayed plain posts forever. Recent, unlinked, never-reviewed posts that the
+    # deterministic detector marks as promotional now enter Needs Review; the loop below
+    # links them to an existing record when possible or keeps them as potential records.
+    scan_days=int((config.get("settings") or {}).get("social_promotion_scan_days",45))
+    intake_cutoff=now()-timedelta(days=scan_days)
+    clusters=defaultdict(list)
+    for item in rows:
+        if item.get("source_type")!="social" or item.get("content_type")!="social_post":continue
+        if item.get("review_required") or item.get("campaign_id") or item.get("active") is False or item.get("deleted"):continue
+        if item.get("review_decision") or item.get("review_approved") or item.get("manual_override"):continue
+        published=dt(item.get("published_at") or item.get("first_seen"))
+        if not published or published<intake_cutoff:continue
+        # Winner announcements are follow-ups, not new campaigns; they have their own flow.
+        if is_winner_announcement(item) or not social_promotion_type(item):continue
+        clusters[_promotion_cluster_key(item)].append(item)
+    # The same promotion is usually posted many times across platforms. Put one
+    # representative (the newest post) in Needs Review and attach the rest to it.
+    for key,members in clusters.items():
+        members.sort(key=lambda row:dt(row.get("published_at") or row.get("first_seen")) or datetime.min.replace(tzinfo=timezone.utc),reverse=True)
+        lead,others=(members[0],members[1:]) if key[0]!="solo" else (None,members)
+        groups=[(lead,others)] if lead else [(row,[]) for row in others]
+        for representative,related in groups:
+            representative["review_required"]=True
+            representative["review_reasons"]=list(dict.fromkeys((representative.get("review_reasons") or [])+["new_social_campaign_needs_review"]))
+            if related:
+                representative["related_post_ids"]=[row.get("id") for row in related][:50]
+                for row in related:row["related_potential_post_id"]=representative.get("id")
+            summary["promotional_intake"]+=1
 
     for item in [row for row in rows if row.get("review_required")]:
         if item.get("review_approved") or item.get("review_decision") in {"confirm_campaign","confirm_merchant_offer","confirm_merchant_offers_bulk","group_campaign","link_existing"}:continue

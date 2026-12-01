@@ -1376,9 +1376,11 @@ def stale_no_end_note(value: Any) -> bool:
 def apply_override(item: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     allowed = {"title", "snippet", "summary", "content_type", "suggested_record_type", "campaign_category", "primary_category", "categories", "current_status", "active", "published_at", "start_date", "end_date", "official_campaign_page_url", "primary_official_source_url", "official_evidence_url", "link", "social_links", "review_required", "review_reasons", "mechanic_tags", "theme_tags", "operation_type", "mechanic", "eligibility", "terms_note", "campaign_id", "linked_campaign_id", "suggested_campaign_id", "record_role", "review_decision", "review_approved", "reviewed_by", "reviewed_at", "review_request_id", "merged_into", "merge_previous_active", "merge_previous_status", "merge_origin_campaign_id", "evidence_ids", "deleted", "deleted_at", "deleted_title", "deleted_competitor_id", "deleted_url"}
     result = dict(item)
+    applied = False
     for key, value in override.items():
         if key in allowed:
             result[key] = value
+            applied = True
     if "campaign_category" in result:
         result["primary_category"] = result["campaign_category"]
         result["categories"] = [result["campaign_category"]]
@@ -1392,7 +1394,13 @@ def apply_override(item: dict[str, Any], override: dict[str, Any]) -> dict[str, 
         result["active"] = active
         if result.get("end_date") and stale_no_end_note(result.get("terms_note")):
             result["terms_note"] = ""
-    result["manual_override"] = True
+    # Only rows that actually carry an Admin override are manual. Flagging every row
+    # (as before) made "skip manual rows" logic skip everything, e.g. promotional social
+    # posts never re-entered review and dedup ranking treated all rows as Admin-edited.
+    if applied:
+        result["manual_override"] = True
+    else:
+        result.pop("manual_override", None)
     return result
 
 

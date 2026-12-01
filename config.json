@@ -3,6 +3,7 @@
   "settings": {
     "new_badge_hours": 24,
     "inactive_after_missed_runs": 3,
+    "social_promotion_scan_days": 45,
     "history_retention_days": 365,
     "request_timeout_seconds": 18,
     "max_items_per_source": 80,
@@ -63,7 +64,17 @@
         "international transfers",
         "تحويل دولي",
         "حوالة دولية",
-        "الحوالات الدولية"
+        "الحوالات الدولية",
+        "international money transfer",
+        "send money abroad",
+        "transfer fees",
+        "western union",
+        "التحويلات الدولية",
+        "تحويلات دولية",
+        "رسوم التحويل",
+        "رسوم تحويل",
+        "حوالتك",
+        "ويسترن يونيون"
       ]
     },
     {
