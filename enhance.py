@@ -1027,7 +1027,10 @@ def deleted_by_override(item, overrides):
 def apply_manual_deletions(data, overrides):
     before=len(data.get("items",[]))
     data["items"]=[i for i in data.get("items",[]) if not deleted_by_override(i,overrides)]
-    valid={i.get("id") for i in data.get("items",[]) if i.get("content_type") in {"campaign","merchant_offer"}}
+    # A link breaks only when its target is gone (deleted or merged away). A target that
+    # is temporarily in Needs Review mid-pipeline (or awaiting an Admin decision) still
+    # exists; dropping the link there flagged valid evidence as "linked_campaign_deleted".
+    valid={i.get("id") for i in data.get("items",[]) if i.get("content_type") in {"campaign","merchant_offer","review"} and i.get("source_type")!="social"}
     lookup={i.get("id"):i for i in data.get("items",[])}
     for row in data.get("items",[]):
         broken=False
