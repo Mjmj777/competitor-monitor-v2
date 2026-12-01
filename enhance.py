@@ -38,6 +38,31 @@ WINNER_ANNOUNCEMENT_PHRASES=(
 )
 SOCIAL_HOSTS=("instagram.com","facebook.com","m.facebook.com","x.com","twitter.com","tiktok.com")
 AI_DATE_CALLS_THIS_RUN=0
+AI_ERRORS_THIS_RUN=[]
+
+
+def _ai_error(kind,exc):
+    """Record an AI failure so it is visible in data.json, not only in the Actions log."""
+    message=f"{type(exc).__name__}: {exc}"
+    print(f"[AI {kind}] {message}")
+    AI_ERRORS_THIS_RUN.append({"kind":kind,"error":clean(message,300),"at":iso(now())})
+
+
+def ai_health(config):
+    ai=config.get("ai",{}) or {}
+    enabled={k:bool(ai.get(k)) for k in ("classification_enabled","summary_enabled","date_extraction_enabled")}
+    key_present=bool(os.environ.get("OPENAI_API_KEY"))
+    if not any(enabled.values()):status="disabled"
+    elif not key_present:status="no_api_key"
+    elif AI_ERRORS_THIS_RUN:status="failing"
+    else:status="ok"
+    seen=set();errors=[]
+    for entry in AI_ERRORS_THIS_RUN:
+        sig=(entry["kind"],entry["error"][:120])
+        if sig in seen:continue
+        seen.add(sig);errors.append(entry)
+    return {"status":status,"enabled":enabled,"api_key_present":key_present,"error_count":len(AI_ERRORS_THIS_RUN),"errors":errors[:10],"checked_at":iso(now()),
+            "policy":"advisory_only: AI may suggest classifications and links; it never deletes or merges records"}
 DETAIL_EXTRACTOR_VERSION="focused-detail-v3-mobily-en"
 CLASSIFIER_VERSION="classifier-v6-merchant-review-cleanup"
 SOCIAL_MATCHER_VERSION="social-merchant-offer-v2"
@@ -883,7 +908,7 @@ def ai_fill_dates(ex,state,config):
             r=client.responses.create(model=model,reasoning={"effort":config.get("ai",{}).get("date_extraction_reasoning","low")},text={"format":{"type":"json_schema","name":"date_extraction","schema":schema,"strict":True}},input=[{"role":"system","content":prompt},{"role":"user","content":context}])
             result=json.loads(r.output_text);inp,out=usage_numbers(r);add_usage(state,"date_extraction",model,inp,out,config);AI_DATE_CALLS_THIS_RUN+=1;cache[key]={"result":result,"at":iso(now())}
         except Exception as exc:
-            print(f"[AI date extraction] {type(exc).__name__}: {exc}");return ex
+            _ai_error("date extraction",exc);return ex
     for field in ("start_date","end_date"):
         if ex.get(field):continue
         raw=result.get(field);d=dt(raw) or parse_human_date(raw)
@@ -1812,15 +1837,21 @@ def rescan_needs_review(data,config):
                 if typed:exact=typed
             target=sorted(exact,key=campaign_rank,reverse=True)[0] if exact else None
             if not target:
+                # Similarity (title, merchant, value, semantic) is only a suggestion for the
+                # Admin. It must never delete an official page: two offers can share a merchant,
+                # a corridor or a mechanic and still be different campaigns.
+                match=None
                 if hint=="merchant_offer":
-                    match,method=merchant_offer_match(item,candidates,include_inactive=True)
-                    if method in {"merchant_offer_exact_evidence","merchant_name_value_date"}:target=byid.get(match)
-                    elif match:item["suggested_campaign_id"]=match
+                    match,_method=merchant_offer_match(item,candidates,include_inactive=True)
                 elif hint=="campaign":
-                    match,method=campaign_record_match(item,candidates,include_inactive=True)
-                    if method in {"campaign_exact_evidence","campaign_semantic_strong"}:target=byid.get(match)
-                    elif match:item["suggested_campaign_id"]=match
+                    match,_method=campaign_record_match(item,candidates,include_inactive=True)
+                if match:
+                    item["suggested_campaign_id"]=match
+                    reasons=[r for r in (item.get("review_reasons") or []) if r!="possible_duplicate_existing_record"]
+                    if "possible_related_record" not in reasons:reasons.append("possible_related_record")
+                    item["review_reasons"]=reasons
             if target:
+                # Same official detail URL within the same competitor: safe to consolidate.
                 item["duplicate_candidate_id"]=target["id"]
                 item["review_reasons"]=["possible_duplicate_existing_record"]
                 summary["matched_website_duplicates"]+=1
@@ -1899,7 +1930,7 @@ def ai_classify(posts,campaigns,state,config):
         r=client.responses.create(model=model,reasoning={"effort":config.get("ai",{}).get("classification_reasoning","low")},text={"format":{"type":"json_schema","name":"post_classification","schema":schema,"strict":True}},input=[{"role":"system","content":instructions},{"role":"user","content":json.dumps({"campaigns":allowed_campaigns,"posts":rows},ensure_ascii=False)}])
         result=json.loads(r.output_text); inp,out=usage_numbers(r); add_usage(state,"classification",model,inp,out,config); return {x["id"]:x for x in result.get("items",[])}
     except Exception as exc:
-        print(f"[AI classification] {type(exc).__name__}: {exc}");return {}
+        _ai_error("classification",exc);return {}
 
 
 def ai_classify_batched(posts,campaigns,state,config):
@@ -2088,7 +2119,8 @@ def enrich_social(data,state,config,overrides):
             patch.update(content_type="review",review_required=True,review_reasons=["ai_needs_review"])
         elif d["decision"]=="link" and d.get("matched_campaign_id") in byid:
             # Existing campaign wins. This website row will be physically merged/removed below.
-            patch.update(duplicate_candidate_id=d["matched_campaign_id"],content_type="review",review_required=True,review_reasons=["possible_duplicate_campaign"])
+            # AI is advisory: a suggested link for the Admin, never an automatic removal.
+            patch.update(suggested_campaign_id=d["matched_campaign_id"],content_type="review",review_required=True,review_reasons=["possible_duplicate_campaign"])
         elif d["record_type"]=="campaign":
             # A verified, current detail page discovered directly from the configured official
             # offers index is strong enough to register automatically. Deduplication still runs
@@ -2470,6 +2502,17 @@ def campaign_concept_period_compatible(a,b,max_start_gap_days=62):
     if b_end and a_start>b_end+grace:return False
     return True
 
+def _record_absorbed(target,row,reason):
+    """Keep an audit trail of every record folded into another one."""
+    trail=[entry for entry in (target.get("absorbed_records") or []) if isinstance(entry,dict) and entry.get("id")!=row.get("id")]
+    trail.append({
+        "id":row.get("id"),"title":clean(row.get("title"),160),
+        "url":row.get("official_campaign_page_url") or row.get("primary_official_source_url") or row.get("link"),
+        "reason":reason,"at":iso(now()),
+    })
+    target["absorbed_records"]=trail[-50:]
+
+
 def consolidate_duplicates(data):
     """Physically remove duplicate campaigns and merge official evidence into one record.
 
@@ -2477,17 +2520,27 @@ def consolidate_duplicates(data):
     next; near-title matching is intentionally strict and only within the same category.
     """
     items=data.get("items",[]);byid={i.get("id"):i for i in items};remove=set();redirect={}
-    # Explicit AI/heuristic link to an existing authoritative campaign.
+    downgraded=0
+    # Explicit duplicate link to an existing authoritative record. A row is physically
+    # removed only when it shares an official URL identity with the target. Anything
+    # else (stale links, similarity-only links) stays visible as an Admin suggestion.
     for row in items:
         if row.get("merged_into"):continue
         target_id=row.get("duplicate_candidate_id")
         target=byid.get(target_id)
-        if (
+        if not (
             target and row.get("id")!=target_id
             and target.get("competitor_id")==row.get("competitor_id")
             and target.get("content_type") in {"campaign","merchant_offer"}
-        ):
-            merge_into_campaign(target,row);remove.add(row.get("id"));redirect[row.get("id")]=target_id
+        ):continue
+        same_official_url=bool(campaign_evidence_identities(row)&campaign_evidence_identities(target))
+        if row.get("review_approved") or not same_official_url:
+            row.pop("duplicate_candidate_id",None)
+            row["suggested_campaign_id"]=row.get("suggested_campaign_id") or target_id
+            downgraded+=1
+            continue
+        merge_into_campaign(target,row);remove.add(row.get("id"));redirect[row.get("id")]=target_id
+        _record_absorbed(target,row,"same_official_url")
 
     campaigns=[i for i in items if i.get("id") not in remove and i.get("content_type") in {"campaign","merchant_offer"} and not i.get("merged_into")]
     campaigns.sort(key=campaign_rank,reverse=True)
@@ -2522,6 +2575,7 @@ def consolidate_duplicates(data):
             for u in urls:by_url[(comp,record_type,u)]=row
             continue
         merge_into_campaign(target,row);remove.add(row.get("id"));redirect[row.get("id")]=target.get("id")
+        _record_absorbed(target,row,"consolidated_duplicate")
         for f in ["summary","snippet","start_date","end_date","published_at","mechanic","eligibility","terms_note","operation_type"]:
             if not target.get(f) and row.get(f):target[f]=row[f]
         if title_key and not generic_campaign_title(row.get("title")):by_title[(comp,record_type,title_key)]=target
@@ -2535,7 +2589,7 @@ def consolidate_duplicates(data):
             if cid in redirect:p["campaign_id"]=redirect[cid]
             sid=p.get("suggested_campaign_id")
             if sid in redirect:p["suggested_campaign_id"]=redirect[sid]
-    data["deduplication"]={"removed":len(remove),"at":iso(now())}
+    data["deduplication"]={"removed":len(remove),"downgraded_to_suggestion":downgraded,"at":iso(now())}
     return len(remove)
 
 
@@ -2890,7 +2944,7 @@ def ai_summary(items,delta,state,config):
             return fallback
         result["market_window_days"]=MANAGEMENT_WINDOW_DAYS;result["generated_by"]=model;result["generated_at"]=iso(now());inp,out=usage_numbers(r);add_usage(state,"summary",model,inp,out,config);return result
     except Exception as exc:
-        print(f"[AI summary] {type(exc).__name__}: {exc}");return fallback
+        _ai_error("summary",exc);return fallback
 
 def recompute_stats(data):
     items=data.get("items",[]);current=now();campaigns=[i for i in items if i.get("content_type")=="campaign" and i.get("active") is not False];merchants=[i for i in items if i.get("content_type")=="merchant_offer" and i.get("active") is not False];social7=[i for i in items if i.get("source_type")=="social" and i.get("active") is not False and (dt(i.get("published_at")) or datetime.min.replace(tzinfo=timezone.utc))>=current-timedelta(days=7)];statuses=[s for s in data.get("source_status",[]) if s.get("source_type") in {"website","social"}]
@@ -3007,7 +3061,7 @@ def main():
     snapshot_at=iso(now())
     state.update(summary_snapshot=snap,summary_snapshot_at=snapshot_at,ai_summary=summary,authoritative_delta=delta,schema_version=5,updated_at=snapshot_at)
     print("[STAGE 5/5] Save generated data",flush=True)
-    data.update(schema_version=5,ai_summary=summary,authoritative_delta=delta,ai_usage=state.get("ai_usage",{}));recompute_stats(data);finalize_refresh_metadata(data)
+    data.update(schema_version=5,ai_summary=summary,authoritative_delta=delta,ai_usage=state.get("ai_usage",{}),ai_health=ai_health(config));recompute_stats(data);finalize_refresh_metadata(data)
     data["items"].sort(key=lambda i:(i.get("active") is not False,i.get("review_priority",0),dt(i.get("published_at")) or dt(i.get("last_changed")) or datetime.min.replace(tzinfo=timezone.utc)),reverse=True)
     save(DATA_PATH,data);save(STATE_PATH,state)
     if repaired_saved_merges:save(OVERRIDES_PATH,overrides)

@@ -595,7 +595,7 @@
   ],
   "classification_overrides": [],
   "ai": {
-    "classification_enabled": true,
+    "classification_enabled": false,
     "classification_model": "gpt-5.6-terra",
     "classification_reasoning": "low",
     "classification_max_items_per_run": 200,
@@ -604,7 +604,7 @@
     "classification_recent_days": 365,
     "request_timeout_seconds": 45,
     "request_max_retries": 0,
-    "summary_enabled": true,
+    "summary_enabled": false,
     "summary_model": "gpt-5.6-sol",
     "summary_reasoning": "low",
     "pricing": {
@@ -617,7 +617,7 @@
         "output": 30.0
       }
     },
-    "date_extraction_enabled": true,
+    "date_extraction_enabled": false,
     "date_extraction_model": "gpt-5.6-terra",
     "date_extraction_reasoning": "low",
     "date_extraction_max_items_per_run": 2
