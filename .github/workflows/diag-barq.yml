@@ -1,0 +1,56 @@
+name: Diagnostic - barq reachability (read-only)
+
+# Runs only when this diagnostic branch is pushed. It makes one request per URL,
+# changes no data, uses no secrets and never deploys.
+on:
+  push:
+    branches: [diag/barq-reachability]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diag-barq
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Probe barq URLs from a GitHub-hosted runner
+        shell: bash
+        run: |
+          set +e
+          BROWSER_UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+          HONEST_UA="CompetitorMonitor/5.15 (+https://competitor-monitors.com; internal market monitoring)"
+          urls=(
+            "https://www.barq.com/robots.txt"
+            "https://www.barq.com/llms.txt"
+            "https://www.barq.com/ai-sitemap.xml"
+            "https://www.barq.com/ai-sitemaps/1.xml"
+            "https://www.barq.com/ai-content/en/offers/index.md"
+            "https://www.barq.com/ai-content/en/offers/items/8e27a578-823f-4d51-9c08-245c81e7168e.md"
+            "https://www.barq.com/sitemap.xml"
+            "https://www.barq.com/ar/offers"
+            "https://www.barq.com/ar/offers/pure-gym"
+          )
+          printf '%-8s %-6s %-9s %-8s %-28s %s\n' UA CODE BYTES TIME SERVER URL
+          for ua_name in honest browser; do
+            ua="$HONEST_UA"; [ "$ua_name" = browser ] && ua="$BROWSER_UA"
+            for u in "${urls[@]}"; do
+              out=$(curl -sS -L -m 20 -A "$ua" -H 'Accept-Language: ar,en;q=0.9' \
+                -o /tmp/body -D /tmp/headers -w '%{http_code} %{size_download} %{time_total}' "$u" 2>&1)
+              server=$(grep -i -m1 '^server:' /tmp/headers | tr -d '\r' | cut -c9-36)
+              printf '%-8s %-6s %-9s %-8s %-28s %s\n' "$ua_name" $out "${server:--}" "$u"
+              sleep 1
+            done
+          done
+          echo
+          echo "=== First 400 bytes of ai-content index (honest UA) ==="
+          curl -sS -L -m 20 -A "$HONEST_UA" https://www.barq.com/ai-content/en/offers/index.md | head -c 400; echo
+          echo "=== First 400 bytes of /ar/offers (browser UA) ==="
+          curl -sS -L -m 20 -A "$BROWSER_UA" https://www.barq.com/ar/offers | head -c 400; echo
+          echo "=== Blocking headers on /ar/offers ==="
+          curl -sS -L -m 20 -A "$BROWSER_UA" -o /dev/null -D - https://www.barq.com/ar/offers | grep -iE '^(HTTP|server|cf-|x-amz|x-cache|via|set-cookie: (__cf|aws|incap|visid))' | head -20
+          exit 0
