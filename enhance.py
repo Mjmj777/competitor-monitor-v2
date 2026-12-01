@@ -3160,7 +3160,7 @@ def main():
             "updated_by":preference.get("updated_by"),"request_id":preference.get("request_id"),
         }
     if not data.get("items"):print("No data items");return 0
-    initial_review_count=sum(item.get("active") is not False and item.get("review_required") for item in data.get("items",[]))
+    initial_review_count=sum(bool(item.get("active") is not False and item.get("review_required")) for item in data.get("items",[]))
     if target.casefold() not in {"", "all", "*"}:print(f"[TARGET] detail verification for {target}")
     print(f"[STAGE 1/5] Verify official detail pages · review queue={initial_review_count}",flush=True)
     repair_legacy_mobily_text(data)
@@ -3193,6 +3193,8 @@ def main():
     apply_manual_deletions(data,overrides)
     apply_mobily_deterministic_classification(data)
     apply_verified_official_classification(data,config)
+    # The classifiers above re-promote verified pages; sitemap discoveries stay held.
+    scan_summary["sitemap_discoveries_held"]+=hold_sitemap_discoveries(data)
     finalize_counted_statuses(data,overrides,config)
     recompute_social_analytics(data)
     ensure_campaign_start_dates(data)
@@ -3204,7 +3206,7 @@ def main():
     # automatic winner labels on campaign-mechanic posts are removed. Keep this
     # immediately before review_after so the persisted scan totals match the data.
     normalize_winner_announcements(data)
-    scan_summary["review_after"]=sum(item.get("active") is not False and item.get("review_required") for item in data.get("items",[]))
+    scan_summary["review_after"]=sum(bool(item.get("active") is not False and item.get("review_required")) for item in data.get("items",[]))
     # Stage 2 can legitimately surface previously unflagged social posts as Potential Campaigns
     # or Potential Merchant Offers. Measure the cleanup against the queue that the full scan
     # actually received, while retaining the workflow-entry count for an honest net comparison.
