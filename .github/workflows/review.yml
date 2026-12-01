@@ -67,6 +67,11 @@ jobs:
           python postflight_check.py
           python tests/classification_regression_test.py
           python tests/review_apply_test.py --self-check
+          python tests/dedup_safety_test.py
+          python tests/parser_card_scope_test.py
+          python tests/social_intake_test.py
+          python tests/sitemap_robots_test.py
+          python tests/alinma_dedup_hotfix_test.py
 
       - name: Export approved Excel workbook
         run: python export_excel.py

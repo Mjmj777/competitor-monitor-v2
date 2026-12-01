@@ -12,6 +12,8 @@ from dateutil import parser as dateparser
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+import robots_policy
+
 BASE = Path(__file__).resolve().parent
 DATA_PATH = BASE / "data.json"
 STATE_PATH = BASE / "state.json"
@@ -1130,6 +1132,21 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
         0 if not x.get("start_date") else 1,
         dt((cache.get(x.get("id")) or {}).get("checked_at")) or datetime.min.replace(tzinfo=timezone.utc)
     ))
+    # Fair share: interleave competitors (keeping each competitor's own priority order)
+    # so one slow or blocked site cannot consume the whole per-run verification quota.
+    by_competitor=defaultdict(list)
+    for item in candidates:by_competitor[item.get("competitor_id") or ""].append(item)
+    interleaved=[];queues=list(by_competitor.values())
+    while queues:
+        next_round=[]
+        for queue in queues:
+            interleaved.append(queue.pop(0))
+            if queue:next_round.append(queue)
+        queues=next_round
+    candidates=interleaved
+    host_failures=defaultdict(int)
+    host_failure_limit=max(1,int(config.get("settings",{}).get("detail_host_consecutive_failure_limit",3)))
+    skipped_policy=defaultdict(int);skipped_backoff=defaultdict(int)
 
     for item in candidates:
 
@@ -1217,6 +1234,19 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
         if due and not within_budget and not skip and not budget_notice_printed:
             print(f"[PERF] detail verification time budget reached at {elapsed_now:.1f}s; remaining pages keep last-known-good data.",flush=True)
             budget_notice_printed=True
+        host=urlsplit(str(url)).netloc.casefold()
+        if due and not skip:
+            allowed,policy_reason=robots_policy.check(url)
+            if not allowed:
+                # robots.txt disallows automated access (or the host blocks bots): keep the
+                # last-known-good evidence, do not spend quota, do not count as a failure.
+                due=False
+                skipped_policy[policy_reason]+=1
+                cached={**cached,"policy_skipped_at":iso(current),"policy_reason":policy_reason}
+                cache[item["id"]]=cached
+            elif host_failures[host]>=host_failure_limit and not manual_candidate:
+                due=False
+                skipped_backoff[host]+=1
         if due and (manual_candidate or checks<max_checks) and not skip and within_budget:
             checks+=1
             detail_status={
@@ -1247,6 +1277,7 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
                     "error":None,
                 }
                 cache[item["id"]]=cached
+                host_failures[host]=0
                 detail_status.update(success=True,item_count=1,last_success_at=iso(current))
                 if old_hash and old_hash!=ex.get("content_hash"):
                     append_change(item,"source_content_changed")
@@ -1259,6 +1290,7 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
                     "error":clean(f"{type(exc).__name__}: {exc}",500),
                 }
                 cache[item["id"]]=cached
+                host_failures[host]+=1
                 detail_status["error"]=cached["error"]
                 detail_status["last_success_at"]=cached.get("last_success_at")
             print(f"[DETAIL {checks}/{max_checks}] {'ok' if detail_status.get('success') else 'failed'} · {item.get('competitor_id')}",flush=True)
@@ -1380,6 +1412,8 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
     data["detail_verification_stats"]={
         "network_checks":checks,
         "elapsed_seconds":elapsed,
+        "skipped_by_policy":dict(skipped_policy),
+        "skipped_by_host_backoff":dict(skipped_backoff),
         "completed_at":iso(now()),
     }
     print(f"[PERF] detail verification: {checks} network checks in {elapsed:.1f}s",flush=True)
@@ -2996,9 +3030,34 @@ def ai_summary(items,delta,state,config):
     except Exception as exc:
         _ai_error("summary",exc);return fallback
 
+def verification_summary(data,current=None):
+    """Offer-page verification health, kept separate from discovery-source health."""
+    current=current or now()
+    rows=[s for s in data.get("source_status",[]) if s.get("source_type")=="campaign_detail"]
+    def age_hours(value):
+        moment=dt(value)
+        return (current-moment).total_seconds()/3600 if moment else None
+    summary={"total":len(rows),"last_check_ok":0,"last_check_failed":0,"never_succeeded":0,
+             "checked_within_24h":0,"stale_over_24h":0,"stale_over_7d":0,"by_competitor":{}}
+    for row in rows:
+        comp=summary["by_competitor"].setdefault(row.get("competitor_id") or "",{"total":0,"ok":0,"failed":0,"stale_over_24h":0})
+        comp["total"]+=1
+        if row.get("success"):summary["last_check_ok"]+=1;comp["ok"]+=1
+        else:summary["last_check_failed"]+=1;comp["failed"]+=1
+        if not row.get("last_success_at") and not row.get("success"):summary["never_succeeded"]+=1
+        age=age_hours(row.get("checked_at"))
+        if age is not None and age<=24:summary["checked_within_24h"]+=1
+        else:
+            summary["stale_over_24h"]+=1;comp["stale_over_24h"]+=1
+            if age is None or age>24*7:summary["stale_over_7d"]+=1
+    summary["computed_at"]=iso(current)
+    return summary
+
+
 def recompute_stats(data):
-    items=data.get("items",[]);current=now();campaigns=[i for i in items if i.get("content_type")=="campaign" and i.get("active") is not False];merchants=[i for i in items if i.get("content_type")=="merchant_offer" and i.get("active") is not False];social7=[i for i in items if i.get("source_type")=="social" and i.get("active") is not False and (dt(i.get("published_at")) or datetime.min.replace(tzinfo=timezone.utc))>=current-timedelta(days=7)];statuses=[s for s in data.get("source_status",[]) if s.get("source_type") in {"website","social"}]
-    data["stats"]={"active_campaigns":len(campaigns),"merchant_offers":len(merchants),"remittance_campaigns":sum(i.get("campaign_category")=="remittance" for i in campaigns),"expiring_30d":sum("Expiring" in (i.get("current_status") or "") for i in campaigns),"social_posts_7d":len(social7),"review_required":sum(i.get("active") is not False and i.get("review_required") for i in items),"healthy_sources":sum(bool(s.get("success")) for s in statuses),"failed_sources":sum(not s.get("success") for s in statuses),"total_sources":len(statuses)}
+    items=data.get("items",[]);current=now();campaigns=[i for i in items if i.get("content_type")=="campaign" and i.get("active") is not False];merchants=[i for i in items if i.get("content_type")=="merchant_offer" and i.get("active") is not False];social7=[i for i in items if i.get("source_type")=="social" and i.get("active") is not False and (dt(i.get("published_at")) or datetime.min.replace(tzinfo=timezone.utc))>=current-timedelta(days=7)];statuses=[s for s in data.get("source_status",[]) if s.get("source_type") in {"website","social","sitemap"}]
+    data["stats"]={"active_campaigns":len(campaigns),"merchant_offers":len(merchants),"remittance_campaigns":sum(i.get("campaign_category")=="remittance" for i in campaigns),"expiring_30d":sum("Expiring" in (i.get("current_status") or "") for i in campaigns),"social_posts_7d":len(social7),"review_required":sum(i.get("active") is not False and i.get("review_required") for i in items),"healthy_sources":sum(bool(s.get("success")) for s in statuses),"paused_sources":sum(bool(s.get("paused_reason")) for s in statuses),"failed_sources":sum(not s.get("success") and not s.get("paused_reason") for s in statuses),"total_sources":len(statuses)}
+    data["verification_summary"]=verification_summary(data,current)
 
 def refresh_fingerprint(row):
     raw="\x1f".join(clean(part,5000) for part in (

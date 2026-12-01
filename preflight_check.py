@@ -8,8 +8,8 @@ ERRORS=[]
 def fail(msg): ERRORS.append(msg)
 
 required=[
-    'index.html','competitor.html','item.html','review.html','monitor.py','enhance.py','apply_review.py','export_excel.py','preflight_check.py','postflight_check.py','config.json','requirements.txt','cloudflare-worker.js',
-    'competitor_campaigns_template.xlsx','inventory.json','manual_overrides.json','wrangler.toml','.github/workflows/monitor.yml','.github/workflows/review.yml','assets/common.js','assets/index.js','assets/competitor.js','assets/item.js','assets/review.js','assets/styles.css','tests/chart_renderer_test.mjs','tests/worker_refresh_test.mjs','tests/worker_review_test.mjs','tests/worker_assets_test.mjs','tests/worker_security_test.mjs','tests/classification_regression_test.py','tests/review_apply_test.py'
+    'index.html','competitor.html','item.html','review.html','monitor.py','enhance.py','apply_review.py','export_excel.py','preflight_check.py','postflight_check.py','config.json','requirements.txt','cloudflare-worker.js','robots_policy.py',
+    'competitor_campaigns_template.xlsx','inventory.json','manual_overrides.json','wrangler.toml','.github/workflows/monitor.yml','.github/workflows/review.yml','assets/common.js','assets/index.js','assets/competitor.js','assets/item.js','assets/review.js','assets/styles.css','tests/chart_renderer_test.mjs','tests/worker_refresh_test.mjs','tests/worker_review_test.mjs','tests/worker_assets_test.mjs','tests/worker_security_test.mjs','tests/classification_regression_test.py','tests/review_apply_test.py','tests/dedup_safety_test.py','tests/parser_card_scope_test.py','tests/social_intake_test.py','tests/sitemap_robots_test.py'
 ]
 for name in required:
     if not (BASE/name).exists(): fail(f'Missing required file: {name}')
