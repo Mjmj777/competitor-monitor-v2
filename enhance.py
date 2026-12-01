@@ -3171,17 +3171,19 @@ def main():
     print("[STAGE 2/5] Classify and link official/social records",flush=True)
     apply_mobily_deterministic_classification(data)
     apply_verified_official_classification(data,config)
+    # Sitemap discoveries are held before any social linking can target them.
+    sitemap_held=hold_sitemap_discoveries(data)
     enforce_record_integrity(data,config)
     enrich_social(data,state,config,overrides)
     apply_mobily_deterministic_classification(data)
     apply_verified_official_classification(data,config)
+    sitemap_held+=hold_sitemap_discoveries(data)
     apply_persistent_item_overrides(data,overrides)
 
     print("[STAGE 3/5] Reconcile the full Needs Review backlog",flush=True)
     # Every run now reconciles the complete Needs Review backlog with all canonical
     # campaigns and merchant offers, instead of looking only at newly fetched rows.
-    # Before any social linking: posts must not link to a sitemap page that is held for review.
-    sitemap_held=hold_sitemap_discoveries(data)
+    sitemap_held+=hold_sitemap_discoveries(data)
     normalize_awareness_review_state(data)
     scan_summary=rescan_needs_review(data,config)
     normalize_winner_announcements(data)
