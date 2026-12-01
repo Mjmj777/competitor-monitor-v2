@@ -72,4 +72,26 @@ other = review("detected:alinma:x", "Other company", "https://www.alinmapay.com.
 data = {"items": [copy.deepcopy(target), other]}
 assert enhance.consolidate_duplicates(data) == 0
 
+# 5) Merchant-offer language twins with different slugs: allowed only with a strict
+#    merchant match recorded by the review rescan.
+offer = campaign("merchant:barq:dr-shadow", "عرض د. شادو", "https://barq.com/ar/offers/dr-shadow/",
+                 competitor_id="barq", content_type="merchant_offer", campaign_category="merchant")
+twin = review("detected:barq:dr-shadow-en", "Dr. Shadow offer", "https://barq.com/offers/dr-shadow-offer/",
+              offer["id"], competitor_id="barq", duplicate_match_method="merchant_name_value_date")
+data = {"items": [copy.deepcopy(offer), twin]}
+assert enhance.consolidate_duplicates(data) == 1
+assert data["items"][0]["absorbed_records"][0]["reason"] == "merchant_name_value_date"
+# Same-language pages of one merchant are separate offers (Mobily offer-13 vs offer-40).
+hotel = campaign("merchant:mobily:offer-13", "AL MABAT HOTEL", "https://mobilypay.sa/en/offers/offer-13.html",
+                 competitor_id="mobily-pay", content_type="merchant_offer", campaign_category="merchant")
+canton = review("detected:mobily:offer-40", "Canton", "https://mobilypay.sa/en/offers/offer-40.html", hotel["id"],
+                competitor_id="mobily-pay", duplicate_match_method="merchant_name_value_date")
+data = {"items": [copy.deepcopy(hotel), canton]}
+assert enhance.consolidate_duplicates(data) == 0, "two pages in the same language were merged"
+# ...but never into a campaign, and never on a weaker method.
+weak = review("detected:stc:weak", "Some offer", "https://stcbank.com.sa/en/web/guest/w/other", target["id"],
+              duplicate_match_method="campaign_semantic_strong")
+data = {"items": [copy.deepcopy(target), weak]}
+assert enhance.consolidate_duplicates(data) == 0
+
 print("Deduplication safety tests passed")

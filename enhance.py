@@ -1920,13 +1920,18 @@ def rescan_needs_review(data,config):
                 typed=[row for row in exact if row.get("content_type")==hint]
                 if typed:exact=typed
             target=sorted(exact,key=campaign_rank,reverse=True)[0] if exact else None
+            item.pop("duplicate_match_method",None)
             if not target:
-                # Similarity (title, merchant, value, semantic) is only a suggestion for the
-                # Admin. It must never delete an official page: two offers can share a merchant,
-                # a corridor or a mechanic and still be different campaigns.
+                # Campaign similarity is only a suggestion for the Admin: two campaigns can
+                # share a corridor or a mechanic and still be different. The one automatic
+                # exception is a merchant offer whose unique merchant name, benefit values
+                # and dates all agree with an existing merchant offer (e.g. barq publishes
+                # the Arabic and English page of one offer under different slugs).
                 match=None
                 if hint=="merchant_offer":
                     match,_method=merchant_offer_match(item,candidates,include_inactive=True)
+                    if match and _method in STRONG_MERCHANT_MATCHES and (byid.get(match) or {}).get("content_type")=="merchant_offer":
+                        target=byid.get(match);item["duplicate_match_method"]=_method;match=None
                 elif hint=="campaign":
                     match,_method=campaign_record_match(item,candidates,include_inactive=True)
                 if match:
@@ -2586,6 +2591,24 @@ def campaign_concept_period_compatible(a,b,max_start_gap_days=62):
     if b_end and a_start>b_end+grace:return False
     return True
 
+# Merchant-offer matches strict enough to consolidate automatically (unique merchant
+# name + compatible benefit values and dates, or an exact official-URL reference).
+STRONG_MERCHANT_MATCHES={"merchant_offer_exact_evidence","merchant_name_value_date"}
+
+
+def _page_language(row):
+    """'ar' or 'en' for an official page: URL language segment first, then title script.
+
+    Two pages of one merchant in the SAME language are separate offers (Mobily Pay
+    offer-13 and offer-40); the strict merchant exception only joins language twins.
+    """
+    url=str(row.get("official_campaign_page_url") or row.get("primary_official_source_url") or row.get("link") or "")
+    path=(urlsplit(url).path or "").casefold()
+    if re.search(r"(?:^|/)ar(?:/|$)",path):return "ar"
+    if re.search(r"(?:^|/)en(?:/|$)",path):return "en"
+    return "ar" if re.search(r"[\u0600-\u06ff]",str(row.get("title") or "")) else "en"
+
+
 def _record_absorbed(target,row,reason):
     """Keep an audit trail of every record folded into another one."""
     trail=[entry for entry in (target.get("absorbed_records") or []) if isinstance(entry,dict) and entry.get("id")!=row.get("id")]
@@ -2618,13 +2641,18 @@ def consolidate_duplicates(data):
             and target.get("content_type") in {"campaign","merchant_offer"}
         ):continue
         same_official_url=bool(campaign_evidence_identities(row)&campaign_evidence_identities(target))
-        if row.get("review_approved") or not same_official_url:
+        strong_merchant=(
+            row.get("duplicate_match_method") in STRONG_MERCHANT_MATCHES
+            and target.get("content_type")=="merchant_offer"
+            and _page_language(row)!=_page_language(target)
+        )
+        if row.get("review_approved") or not (same_official_url or strong_merchant):
             row.pop("duplicate_candidate_id",None)
             row["suggested_campaign_id"]=row.get("suggested_campaign_id") or target_id
             downgraded+=1
             continue
         merge_into_campaign(target,row);remove.add(row.get("id"));redirect[row.get("id")]=target_id
-        _record_absorbed(target,row,"same_official_url")
+        _record_absorbed(target,row,"same_official_url" if same_official_url else row.get("duplicate_match_method"))
 
     campaigns=[i for i in items if i.get("id") not in remove and i.get("content_type") in {"campaign","merchant_offer"} and not i.get("merged_into")]
     campaigns.sort(key=campaign_rank,reverse=True)

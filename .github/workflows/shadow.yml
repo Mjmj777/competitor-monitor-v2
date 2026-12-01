@@ -100,7 +100,9 @@ jobs:
         run: |
           cp data.json shadow-out/shadow-data.json
           cp state.json shadow-out/shadow-state.json
-          python tools/shadow_report.py shadow-out/baseline-data.json shadow-out/shadow-data.json shadow-out/report.md
+          python tools/shadow_report.py shadow-out/baseline-data.json shadow-out/shadow-data.json shadow-out/report.md > /dev/null
+          echo "===== FULL REPORT ====="
+          cat shadow-out/report.md
           {
             echo "Post-flight exit code: ${{ steps.postflight.outputs.exit }}"
             echo '```'
