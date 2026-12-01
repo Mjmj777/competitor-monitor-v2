@@ -110,12 +110,13 @@ def main(baseline_path: str, shadow_path: str, report_path: str) -> int:
         rows = []
         for r in broken[:20]:
             prev = b_by.get(r["id"], {})
-            target_id = prev.get("campaign_id") or prev.get("linked_campaign_id") or prev.get("suggested_campaign_id")
+            broken_target = r.get("broken_link_target") or {}
+            target_id = broken_target.get("id") or prev.get("campaign_id") or prev.get("linked_campaign_id") or prev.get("suggested_campaign_id")
             target_before = b_by.get(target_id, {})
             target_after = a_by.get(target_id, {})
             rows.append([r.get("competitor_id"), (r.get("title") or "")[:50], target_id,
                          f"{target_before.get('content_type')} {str(target_before.get('title') or '')[:40]}",
-                         f"{target_after.get('content_type') if target_after else 'MISSING'}",
+                         f"{target_after.get('content_type') if target_after else 'MISSING'} {str(target_after.get('title') or '')[:40]} {broken_target.get('field', '')}",
                          ",".join(x.get("id", "")[:30] for x in (target_after.get("absorbed_records") or [])[:2]) if target_after else ""])
         lines += ["## Posts with linked_campaign_deleted", table(["Competitor", "Post", "Linked id (baseline)", "Target before", "Target after", "Absorbed"], rows), ""]
 

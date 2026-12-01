@@ -1028,10 +1028,14 @@ def apply_manual_deletions(data, overrides):
     before=len(data.get("items",[]))
     data["items"]=[i for i in data.get("items",[]) if not deleted_by_override(i,overrides)]
     valid={i.get("id") for i in data.get("items",[]) if i.get("content_type") in {"campaign","merchant_offer"}}
+    lookup={i.get("id"):i for i in data.get("items",[])}
     for row in data.get("items",[]):
         broken=False
         for field in ("campaign_id","linked_campaign_id","suggested_campaign_id"):
             if row.get(field) and row.get(field) not in valid:
+                target=lookup.get(row.get(field)) or {}
+                row["broken_link_target"]={"field":field,"id":row.get(field),"title":clean(target.get("title"),120),
+                                           "content_type":target.get("content_type") or "missing","at":iso(now())}
                 row[field]=None;broken=True
         if broken and row.get("source_type")=="social":
             row["review_required"]=True;row["current_status"]="Needs Review"
