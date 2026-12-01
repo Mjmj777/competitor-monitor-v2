@@ -94,6 +94,7 @@ jobs:
           node tests/worker_refresh_test.mjs
           node tests/worker_review_test.mjs
           node tests/worker_assets_test.mjs
+          node tests/worker_security_test.mjs
           python tests/classification_regression_test.py
           python tests/review_apply_test.py
 
