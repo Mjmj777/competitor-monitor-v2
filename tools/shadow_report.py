@@ -104,6 +104,21 @@ def main(baseline_path: str, shadow_path: str, report_path: str) -> int:
     rb, ra = reasons(b_items), reasons(a_items)
     lines += ["## Needs Review reasons", table(["Reason", "Baseline", "Shadow"], [[k, rb.get(k, 0), ra.get(k, 0)] for k in sorted(rb.keys() | ra.keys())]), ""]
 
+    # Social posts whose link target disappeared: show what they pointed to before.
+    broken = [r for r in a_items if "linked_campaign_deleted" in (r.get("review_reasons") or [])]
+    if broken:
+        rows = []
+        for r in broken[:20]:
+            prev = b_by.get(r["id"], {})
+            target_id = prev.get("campaign_id") or prev.get("linked_campaign_id") or prev.get("suggested_campaign_id")
+            target_before = b_by.get(target_id, {})
+            target_after = a_by.get(target_id, {})
+            rows.append([r.get("competitor_id"), (r.get("title") or "")[:50], target_id,
+                         f"{target_before.get('content_type')} {str(target_before.get('title') or '')[:40]}",
+                         f"{target_after.get('content_type') if target_after else 'MISSING'}",
+                         ",".join(x.get("id", "")[:30] for x in (target_after.get("absorbed_records") or [])[:2]) if target_after else ""])
+        lines += ["## Posts with linked_campaign_deleted", table(["Competitor", "Post", "Linked id (baseline)", "Target before", "Target after", "Absorbed"], rows), ""]
+
     # Source status
     bs = {s.get("source_key"): s for s in before.get("source_status", []) if s.get("source_type") in {"website", "sitemap"}}
     as_ = {s.get("source_key"): s for s in after.get("source_status", []) if s.get("source_type") in {"website", "sitemap"}}
