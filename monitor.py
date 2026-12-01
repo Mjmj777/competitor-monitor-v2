@@ -369,8 +369,46 @@ def mobily_card_title(anchor: Any, link: str) -> tuple[str, Any]:
     suffix = clean(match.group(1) if match else digest(link, length=8), 40)
     return f"Mobily Pay offer {suffix}", anchor.parent or anchor
 
+def pagination_link(link: str) -> bool:
+    """`/offers?page=2` style links page through the listing; they are not offers."""
+    try:
+        parts = urlsplit(link)
+    except Exception:
+        return False
+    params = {k.casefold() for k, _ in parse_qsl(parts.query, keep_blank_values=True)}
+    if not params or not params <= {"page", "p", "offset", "category", "filter", "lang"}:
+        return False
+    return bool(re.search(r"/(?:offers?|campaigns?|all-offers)/?$", parts.path, re.I))
+
+
 def direct_detail(link: str, source: dict[str, Any]) -> bool:
+    if pagination_link(link):
+        return False
     return any(re.search(pattern, link, re.I) for pattern in source.get("detail_link_patterns", []))
+
+
+def card_container(anchor: Any, link: str, source: dict[str, Any], max_depth: int = 8) -> Any:
+    """Return the largest ancestor of `anchor` that belongs to this offer only.
+
+    Listing grids nest every card inside shared wrapper divs. Taking "the first parent
+    div" can return the whole grid, so one card inherits every other card's text and the
+    first date on the page (STC Bank: every offer got "Valid until 3 Dec 2026"). Walk up
+    while the ancestor links to no other offer detail page, and stop just before it does.
+    """
+    best = anchor
+    for depth, candidate in enumerate(anchor.parents):
+        if depth >= max_depth or getattr(candidate, "name", None) in {None, "body", "html", "[document]", "main"}:
+            break
+        shared = False
+        for other_anchor in candidate.find_all("a", href=True):
+            other = canonical(source["url"], other_anchor.get("href", ""))
+            if other and other != link and direct_detail(other, source):
+                shared = True
+                break
+        if shared:
+            break
+        best = candidate
+    return best
 
 
 def media_from_node(node: Any, base: str) -> dict[str, str] | None:
@@ -462,15 +500,26 @@ def title_from_detail_url(link: str | None) -> str:
         return ""
 
 
-def meaningful_barq_title(anchor: Any, link: str) -> tuple[str, Any]:
+def meaningful_barq_title(anchor: Any, link: str, source: dict[str, Any] | None = None) -> tuple[str, Any]:
     """Find the actual barq offer-card title instead of the generic `اعرف المزيد` CTA.
 
     barq's CTA can sit inside nested wrapper divs, so the first parent div is often too
     shallow. Walk up the card, prefer headings / early text nodes, then fall back to the
     detail URL slug.
     """
-    ancestors = [a for a in list(anchor.parents)[:9] if getattr(a, "name", None) in {"article", "li", "div", "section"}]
-    best_parent = ancestors[0] if ancestors else anchor
+    # The anchor is often the whole card (barq wraps image, heading and CTA in <a>), so
+    # look inside it first and then only in ancestors that belong to this offer alone.
+    # Searching shared grid wrappers gave every card the first card's heading.
+    card = card_container(anchor, link, source) if source else anchor
+    ancestors = [anchor]
+    for candidate in anchor.parents:
+        if candidate is card or len(ancestors) >= 9:
+            if candidate is card and candidate is not anchor:
+                ancestors.append(candidate)
+            break
+        if getattr(candidate, "name", None) in {"article", "li", "div", "section"}:
+            ancestors.append(candidate)
+    best_parent = card
 
     # 1) A real heading anywhere in the nearest card ancestor is the strongest signal.
     for anc in ancestors:
@@ -966,13 +1015,9 @@ def extract_website_candidates(markup: str, competitor: dict[str, Any], source: 
                 continue
             title, parent = mobily_card_title(anchor, link)
         elif parser_name == "barq":
-            title, parent = meaningful_barq_title(anchor, link)
+            title, parent = meaningful_barq_title(anchor, link, source)
         else:
-            parent = anchor
-            for candidate in list(anchor.parents)[:5]:
-                if candidate.name in {"article", "li", "div", "section"}:
-                    parent = candidate
-                    break
+            parent = card_container(anchor, link, source)
 
             raw_candidates = [anchor.get("aria-label"), anchor.get("title")]
             heading = anchor.find(["h1","h2","h3","h4","h5","h6"]) or (parent.find(["h1","h2","h3","h4","h5","h6"]) if parent else None)
