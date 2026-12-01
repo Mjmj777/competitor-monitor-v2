@@ -3180,11 +3180,13 @@ def main():
     print("[STAGE 3/5] Reconcile the full Needs Review backlog",flush=True)
     # Every run now reconciles the complete Needs Review backlog with all canonical
     # campaigns and merchant offers, instead of looking only at newly fetched rows.
+    # Before any social linking: posts must not link to a sitemap page that is held for review.
+    sitemap_held=hold_sitemap_discoveries(data)
     normalize_awareness_review_state(data)
     scan_summary=rescan_needs_review(data,config)
     normalize_winner_announcements(data)
     enforce_record_integrity(data,config)
-    scan_summary["sitemap_discoveries_held"]=hold_sitemap_discoveries(data)
+    scan_summary["sitemap_discoveries_held"]=sitemap_held
     scan_summary["counted_duplicates_removed"]=consolidate_duplicates(data)
     scan_summary["review_duplicates_removed"]=consolidate_review_duplicates(data,config)
 
