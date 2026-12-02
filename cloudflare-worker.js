@@ -1,7 +1,7 @@
 const GITHUB_REPOSITORY = "Mjmj777/competitor-monitor-v2";
 const GITHUB_WORKFLOW = "monitor.yml";
 const GITHUB_REVIEW_WORKFLOW = "review.yml";
-const WORKER_BUILD = "5.19.0";
+const WORKER_BUILD = "5.20.0";
 const REFRESH_TARGETS = new Set([
   "all",
   "stc-bank",
@@ -566,6 +566,7 @@ const REVIEW_ACTIONS = new Set([
   "set_site_layout",
   "edit_item",
   "delete_item",
+  "add_item",
 ]);
 
 function validateAdminJsonRequest(request, session) {
@@ -588,6 +589,7 @@ function validReviewPayload(payload) {
   if (new Set(["link_existing", "merge_campaigns"]).has(payload.action) && !/^[A-Za-z0-9:._-]{4,240}$/.test(String(payload.target_campaign_id || ""))) return "A target campaign is required";
   if (payload.action === "set_site_layout" && !new Set(["classic", "intelligence-os"]).has(String(payload.layout || ""))) return "Unknown site layout";
   if (new Set(["edit_item", "delete_item"]).has(payload.action) && payload.item_ids.length !== 1) return "Edit one record at a time";
+  if (payload.action === "add_item" && (!/^[a-z0-9-]{2,60}$/.test(String(payload.competitor_id || "")) || !payload.official_source_url)) return "Competitor and official source URL are required";
   if (payload.link_campaign_id != null && (typeof payload.link_campaign_id !== "string" || (payload.link_campaign_id && !/^[A-Za-z0-9:._-]{4,240}$/.test(payload.link_campaign_id)))) return "Invalid linked campaign";
   for (const field of ["title", "summary", "campaign_category", "record_type", "start_date", "end_date", "published_at", "official_source_url", "primary_source_url", "mechanic", "eligibility", "terms_note"]) {
     if (payload[field] != null && typeof payload[field] !== "string") return `Invalid ${field}`;

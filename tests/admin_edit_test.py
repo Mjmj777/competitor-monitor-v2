@@ -75,4 +75,17 @@ data = {"items": [row]}
 enhance.apply_persistent_item_overrides(data, saved)
 assert row["title"] == "Prediction Game 2026" and row["end_date"].startswith("2026-07-19") and row["content_type"] == "campaign"
 assert enhance.admin_final(row)
+# Add campaign is stored server-side in new_items.
+apply_review.DATA_PATH.write_text(json.dumps({"items": items, "competitors": [{"id": "barq"}, {"id": "tiqmo"}]}), encoding="utf-8")
+apply_review.apply({"action": "add_item", "item_ids": ["new:item"], "competitor_id": "barq", "campaign_category": "engagement",
+                    "title": "New barq campaign", "official_source_url": "https://barq.com/ar/offers/new/"}, "admin", "req-add-123456789")
+new = json.loads(apply_review.OVERRIDES_PATH.read_text(encoding="utf-8"))["new_items"][-1]
+assert new["competitor_id"] == "barq" and new["official_campaign_page_url"] == "https://barq.com/ar/offers/new/" and new["reviewed_by"] == "admin"
+for bad in ({"competitor_id": "nope"}, {"official_source_url": ""}, {"campaign_category": "x"}):
+    try:
+        apply_review.apply({"action": "add_item", "item_ids": ["new:item"], "competitor_id": "barq", "official_source_url": "https://barq.com/x", **bad}, "admin", "r")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(f"add accepted {bad}")
 print("Admin edit/delete persistence tests passed")
