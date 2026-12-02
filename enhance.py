@@ -300,6 +300,12 @@ _MOBILY_MERCHANT_PHRASES = (
     "discount at", "discount with", "off at", "promo code", "promocode", "كود الخصم", "رمز الخصم", "استخدم الكود",
 )
 
+# Admin decisions that fix a record's type and dates; automatic classifiers never undo them.
+ADMIN_FINAL_DECISIONS={"confirm_campaign","confirm_merchant_offer","confirm_merchant_offers_bulk","edit_item"}
+
+def admin_final(item):
+    return bool(item.get("review_approved") and item.get("review_decision") in ADMIN_FINAL_DECISIONS)
+
 def mobily_offer_hint(item):
     if item.get("competitor_id") != "mobily-pay":
         return None
@@ -328,6 +334,8 @@ def apply_mobily_deterministic_classification(data):
     changed=0
     current=now()
     for item in data.get("items",[]):
+        if admin_final(item):
+            continue
         hint=mobily_offer_hint(item)
         if not hint:
             continue
@@ -521,7 +529,7 @@ def apply_verified_official_classification(data, config):
     changed = 0
     current = now()
     for item in data.get("items", []):
-        if item.get("review_approved") and item.get("review_decision") in {"confirm_campaign","confirm_merchant_offer","confirm_merchant_offers_bulk"}:
+        if admin_final(item):
             continue
         hint = verified_official_hint(item)
         if not hint:
@@ -932,6 +940,8 @@ def ai_fill_dates(ex,state,config):
 def manual_patch(overrides,item_id): return (overrides.get("items") or {}).get(item_id,{})
 
 PERSISTENT_ITEM_OVERRIDE_FIELDS={
+    # Admin "edit_item" text fields (stored only when the Admin edited the record).
+    "title","snippet","summary","mechanic","eligibility","terms_note","published_at",
     "content_type","suggested_record_type","campaign_category","primary_category","categories",
     "review_required","review_reasons","review_decision","review_approved","manual_override","classification_method",
     "reviewed_by","reviewed_at","review_request_id","campaign_id","linked_campaign_id","record_role",
