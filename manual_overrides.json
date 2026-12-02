@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-02T08:48:59.166530+00:00",
+  "updated_at": "2026-12-02T10:56:50.751514+00:00",
   "site_preferences": {
     "home_layout": "classic",
     "updated_at": "2026-08-29T18:38:38.649282+00:00",
@@ -3120,6 +3120,25 @@
       "review_required": false,
       "review_reasons": [],
       "review_approved": true
+    },
+    "detected:mobily-pay:afbb7f6be77019cf434f": {
+      "review_decision": "edit_item",
+      "reviewed_by": "admin (requested in chat 2026-12-02)",
+      "reviewed_at": "2026-12-02T10:56:50.751514+00:00",
+      "review_request_id": "chat-mobily-offer67-remittance",
+      "manual_override": true,
+      "content_type": "campaign",
+      "suggested_record_type": "campaign",
+      "campaign_category": "remittance",
+      "primary_category": "remittance",
+      "categories": [
+        "remittance"
+      ],
+      "start_date": "2026-09-30T00:00:00+00:00",
+      "end_date": "2027-01-03T00:00:00+00:00",
+      "review_required": false,
+      "review_reasons": [],
+      "review_approved": true
     }
   },
   "new_items": [
@@ -3691,6 +3710,17 @@
       "action": "edit_item",
       "item_ids": [
         "social-campaign:barq:b241d0bc12fb1c7a"
+      ],
+      "campaign_id": null,
+      "record_ids": []
+    },
+    {
+      "request_id": "chat-mobily-offer67-remittance",
+      "reviewed_at": "2026-12-02T10:56:50.751514+00:00",
+      "reviewed_by": "admin (requested in chat 2026-12-02)",
+      "action": "edit_item",
+      "item_ids": [
+        "detected:mobily-pay:afbb7f6be77019cf434f"
       ],
       "campaign_id": null,
       "record_ids": []
