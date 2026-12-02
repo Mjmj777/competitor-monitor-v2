@@ -184,7 +184,7 @@
 
   function selectTab(tab) {
     state.tab = tab;
-    document.querySelectorAll("#content-tabs .tab").forEach((node) => node.classList.toggle("is-active", node.dataset.type === tab));
+    document.querySelectorAll("#content-tabs .tab").forEach((node) => { const selected = node.dataset.type === tab; node.classList.toggle("is-active", selected); node.setAttribute("aria-selected", String(selected)); });
   }
 
   function applyChartFilters(competitor = "", category = "", tab = "campaign") {

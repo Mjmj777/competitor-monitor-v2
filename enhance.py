@@ -654,11 +654,17 @@ def hash_text(*parts): return hashlib.sha256("|".join(clean(p,5000) for p in par
 
 def direct_url(item): return item.get("official_campaign_page_url") or item.get("primary_official_source_url") or item.get("link")
 
+MARKET_TZ=timezone(timedelta(hours=3))  # Asia/Riyadh (no DST): offer dates are Saudi calendar days
+
+
 def status_for(item, at=None):
     at=at or now(); start=dt(item.get("start_date")); end=dt(item.get("end_date"))
-    if start and start.date()>at.date(): return "Upcoming", True
+    # Compare calendar days in Riyadh, like the dashboard does in the viewer's browser;
+    # stored dates are midnight UTC labels of the stated day, so use their date part as is.
+    today=(at if at.tzinfo else at.replace(tzinfo=timezone.utc)).astimezone(MARKET_TZ).date()
+    if start and start.date()>today: return "Upcoming", True
     if end:
-        days=(end.date()-at.date()).days
+        days=(end.date()-today).days
         if days<0: return "Expired", False
         if days<=7: return "Expiring ≤7 Days", True
         if days<=30: return "Expiring 8–30 Days", True

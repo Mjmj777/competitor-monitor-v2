@@ -269,8 +269,8 @@ try:
     idx=(BASE/'index.html').read_text(encoding='utf-8')
     competitor=(BASE/'competitor.html').read_text(encoding='utf-8')
     common=(BASE/'assets/common.js').read_text(encoding='utf-8')
-    if 'const WORKER_BUILD = "5.15.1"' not in worker:
-        fail('cloudflare-worker.js is outdated; upload the v5.15.1 Worker reference file')
+    if 'const WORKER_BUILD = "5.16.0"' not in worker:
+        fail('cloudflare-worker.js is outdated; upload the v5.16.0 Worker reference file')
     if 'github.io' in worker or 'proxyToFallbackOrigin' in worker:
         fail('Worker must not proxy to the public GitHub Pages origin')
     if 'decodeURIComponent(target)' not in worker or '[\\\\\\u0000-\\u001f\\u007f]' not in worker:

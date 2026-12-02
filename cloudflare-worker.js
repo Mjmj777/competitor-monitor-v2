@@ -1,7 +1,7 @@
 const GITHUB_REPOSITORY = "Mjmj777/competitor-monitor-v2";
 const GITHUB_WORKFLOW = "monitor.yml";
 const GITHUB_REVIEW_WORKFLOW = "review.yml";
-const WORKER_BUILD = "5.15.1";
+const WORKER_BUILD = "5.16.0";
 const REFRESH_TARGETS = new Set([
   "all",
   "stc-bank",

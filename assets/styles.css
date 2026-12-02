@@ -659,3 +659,5 @@ body.layout-intelligence-os .layout-preview-badge { background:#78f0d0; color:#0
   body.layout-intelligence-os .hero--executive { padding:20px; }
   .intelligence-field__row { grid-template-columns:minmax(78px,105px) 1fr 22px; }
 }
+.local-overrides-notice { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin:12px auto; max-width:1200px; padding:10px 14px; border:1px solid #f59e0b; border-radius:10px; background:#fffbeb; color:#92400e; font-size:14px; }
+.local-overrides-notice__actions { display:flex; gap:8px; }
