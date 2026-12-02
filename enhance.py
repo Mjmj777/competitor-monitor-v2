@@ -2631,6 +2631,8 @@ def campaign_concept_period_compatible(a,b,max_start_gap_days=62):
 # Merchant-offer matches strict enough to consolidate automatically (unique merchant
 # name + compatible benefit values and dates, or an exact official-URL reference).
 STRONG_MERCHANT_MATCHES={"merchant_offer_exact_evidence","merchant_name_value_date"}
+# Competitors whose Arabic and English offer pages use different slugs (verified 2026-12).
+TWIN_SLUGS_DIFFER={"barq"}
 
 
 def _page_language(row):
@@ -2649,6 +2651,9 @@ def _page_language(row):
 def _record_absorbed(target,row,reason):
     """Keep an audit trail of every record folded into another one."""
     trail=[entry for entry in (target.get("absorbed_records") or []) if isinstance(entry,dict) and entry.get("id")!=row.get("id")]
+    # A record folded into another keeps its own trail, so earlier merges stay visible.
+    known={entry.get("id") for entry in trail}
+    trail.extend(entry for entry in (row.get("absorbed_records") or []) if isinstance(entry,dict) and entry.get("id") not in known)
     trail.append({
         "id":row.get("id"),"title":clean(row.get("title"),160),
         "url":row.get("official_campaign_page_url") or row.get("primary_official_source_url") or row.get("link"),
@@ -2704,6 +2709,9 @@ def consolidate_duplicates(data):
             row.get("duplicate_match_method") in STRONG_MERCHANT_MATCHES
             and target.get("content_type")=="merchant_offer"
             and _page_language(row)!=_page_language(target)
+            # Mobily Pay/STC language twins share the slug (/en/offers/offer-75 and
+            # /ar/offers/offer-75); only barq gives each language its own slug.
+            and (row.get("competitor_id") in TWIN_SLUGS_DIFFER or not distinct_official_pages(row,target))
         )
         if row.get("review_approved") or not (same_official_url or strong_merchant):
             row.pop("duplicate_candidate_id",None)
