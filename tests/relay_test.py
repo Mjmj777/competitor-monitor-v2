@@ -75,6 +75,9 @@ r = s.get("https://barq.com/ar/offers/")
 assert r.status_code == 502 and r.content == b"" and r.url == "https://barq.com/ar/offers/", (r.status_code, r.content)
 relay.HTTPAdapter.send = FakeTransport.send
 
+s.get("https://tiqmo.com/localapi/api/pages/6?locale=en")
+assert seen[-1][0].startswith("https://competitor-monitors.com/__relay?url=https%3A%2F%2Ftiqmo.com%2Flocalapi"), seen[-1][0]
+
 # 4) Other competitors and look-alike hosts go direct.
 for direct in ("https://stcbank.com.sa/en/w/x", "https://barq.com.evil.example/", "https://notbarq.com/"):
     s.get(direct)

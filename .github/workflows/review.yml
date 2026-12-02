@@ -73,6 +73,7 @@ jobs:
           python tests/social_intake_test.py
           python tests/sitemap_robots_test.py
           python tests/relay_test.py
+          python tests/tiqmo_cms_test.py
           python tests/alinma_dedup_hotfix_test.py
 
       - name: Export approved Excel workbook

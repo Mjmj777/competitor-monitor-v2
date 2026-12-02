@@ -1,0 +1,97 @@
+{
+ "_note": "Trimmed copy of https://tiqmo.com/localapi/api/pages/6 captured 2026-12-02 (popup terms shortened; titles, ids and date lines verbatim).",
+ "en": {
+  "id": 6,
+  "title": "Offers and Campaigns",
+  "updatedAt": "2026-06-03T06:59:08.584Z",
+  "layout": [
+   {
+    "id": "66d7b229773dd103911ac401",
+    "blockName": null,
+    "offerBlock": [],
+    "campaignBlock": [
+     {
+      "id": "66d7b229773dd103911ac405",
+      "imgCBlock": "/assets/campaigns/banner_CardsEn.png",
+      "titleCBlock": "Every riyal you spend is a chance to win 250,000 SAR",
+      "descCBlock": "The more you spend, the more you increase your chances",
+      "titlepcBlock": "Every riyal you spend is a chance to win 250,000 SAR",
+      "popupCBlock": "\n\n    <ul>\n        <li>The offer is valid from June 1, 2026, at 12:00 AM until June 30, 2026, at 11:59 PM, KSA time.</li>\n        <li>Instant Cashback applies to total eligible purchases made with tiqmo Platinum Card.</li>\n        <li>The draw for the prizes will be held on July 7, 2026.</li>\n    </ul>\n"
+     },
+     {
+      "id": "677e398718e122df31b3f537",
+      "imgCBlock": "/assets/campaigns/banner_StreakEn.png",
+      "titleCBlock": "Your Monthly Streak",
+      "descCBlock": "Earn cashback, make a transaction of 1,500 SAR or more at once every month to unlock a level reward",
+      "titlepcBlock": "Your Monthly Streak",
+      "popupCBlock": "    <ul>\n        <li>The campaign is valid from June 1st, 2026 until June 30st, 2026, KSA time.</li>\n        <li>The rewards are applicable to successful international transfers with a value of SAR 1,500 or more.</li>\n    </ul>"
+     },
+     {
+      "id": "677e3a2318e122df31b3f538",
+      "imgCBlock": "/assets/campaigns/campaign_Game.png",
+      "titleCBlock": "tiqmo Quest:",
+      "descCBlock": "Collect your points and earn rewards",
+      "titlepcBlock": "Play and Earn",
+      "popupCBlock": "<ul>\n  <h3>Terms and Conditions for the Game:</h3>\n  <li>The game is free to play for all tiqmo users (no conditions or limitations).</li>\n  <li>1st place = SAR 100</li>\n</ul>"
+     },
+     {
+      "id": "677e3b1118e122df31b3f539",
+      "imgCBlock": "/assets/campaigns/banner_0feesEn.png",
+      "titleCBlock": "Zero International Card Transaction Fees",
+      "descCBlock": "Your international purchases without transaction fees",
+      "titlepcBlock": "Zero International Card Transaction Fees",
+      "popupCBlock": "    <ul>\n        <li>The offer is valid from May 1, 2026, at 12:00 AM until December 31, 2026, at 11:59 PM, KSA time.</li>\n        <li>International transaction fees are reduced to 0% (instead of 2.25%) for international Point of Sale (POS) transactions.</li>\n    </ul>"
+     }
+    ],
+    "blockType": "ocBlock"
+   }
+  ]
+ },
+ "ar": {
+  "id": 6,
+  "title": "العروض",
+  "updatedAt": "2026-06-03T06:59:08.584Z",
+  "layout": [
+   {
+    "id": "66d7b229773dd103911ac401",
+    "blockName": null,
+    "offerBlock": [],
+    "campaignBlock": [
+     {
+      "id": "66d7b229773dd103911ac405",
+      "imgCBlock": "/assets/campaigns/banner_CardsEn.png",
+      "titleCBlock": "كل ريال تصرفه يساوي فرصة لربح 250,000 ريال سعودي",
+      "descCBlock": "كل ما يزيد صرفك, تزيد فرصك",
+      "titlepcBlock": "كل ريال تصرفه يساوي فرصة لربح 250,000 ريال سعودي",
+      "popupCBlock": "<ul><li>يسري العرض من 1 يونيو 2026 الساعة 12:00 صباحًا وحتى 30 يونيو 2026 الساعة 11:59 مساءً بتوقيت المملكة العربية السعودية.</li></ul>"
+     },
+     {
+      "id": "677e398718e122df31b3f537",
+      "imgCBlock": "/assets/campaigns/banner_StreakEn.png",
+      "titleCBlock": " كاش باك شهري على حوالتك الدولية",
+      "descCBlock": "كسب كاش باك! نفّذ عملية واحدة بقيمة 1,500 ريال أو أكثر شهريًا",
+      "titlepcBlock": " كاش باك شهري على حوالتك الدولية",
+      "popupCBlock": "<ul><li>يسري العرض من الساعة 12:00 صباحًا بتاريخ 1 يونيو 2026 وحتى الساعة 11:59 مساءً بتاريخ 30 يونيو 2026، بتوقيت المملكة العربية السعودية.</li></ul>"
+     },
+     {
+      "id": "677e3a2318e122df31b3f538",
+      "imgCBlock": "/assets/campaigns/campaign_Game.png",
+      "titleCBlock": "العب واكسب",
+      "descCBlock": "جمع نقاطك واكسب!",
+      "titlepcBlock": "العب و اكسب",
+      "popupCBlock": "<ul><h3>شروط وأحكام اللعبة:</h3><li>اللعبة متاحة لجميع مستخدمي تكمو.</li></ul>"
+     },
+     {
+      "id": "677e3b1118e122df31b3f539",
+      "imgCBlock": "/assets/campaigns/banner_0feesEn.png",
+      "titleCBlock": "مشترياتك الدولية بدون أي رسوم عمليات",
+      "descCBlock": "مشترياتك الدولية بسهولة وبدون رسوم",
+      "titlepcBlock": "مشترياتك الدولية بدون أي رسوم عمليات",
+      "popupCBlock": "<ul><li>يسري العرض من 1 مايو 2026 الساعة 12:00 صباحًا وحتى 31 ديسمبر 2026 الساعة 11:59 مساءً.</li></ul>"
+     }
+    ],
+    "blockType": "ocBlock"
+   }
+  ]
+ }
+}

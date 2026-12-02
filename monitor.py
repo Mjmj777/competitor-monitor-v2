@@ -629,6 +629,8 @@ def parse_human_date(value: str | None) -> str | None:
 
 def listing_date_hints(text: str) -> tuple[str | None, str | None, str | None]:
     value = clean(text, 6000).translate(_AR_DIGIT_MAP)
+    # Ordinal suffixes, including typos seen on official pages ("June 30st, 2026").
+    value = re.sub(r"\b(\d{1,2})(?:st|nd|rd|th)\b", r"\1", value, flags=re.I)
     start = end = evidence = None
     time_suffix = r"(?:\s*,?\s*at\s+\d{1,2}:\d{2}\s*(?:AM|PM)?)?"
     ranges = [
@@ -692,6 +694,166 @@ def rendered_html(url: str, timeout_seconds: int) -> str:
         browser.close()
         return html
 
+
+
+def _cms_block_field(block: dict[str, Any], prefix: str) -> str:
+    """tiqmo's CMS suffixes field names per block type (titleCBlock, titleOBlock...)."""
+    for key, value in block.items():
+        if key.casefold().startswith(prefix) and isinstance(value, str) and value.strip():
+            return value
+    return ""
+
+
+def _cms_html_text(markup: str) -> str:
+    if not markup:
+        return ""
+    text = BeautifulSoup(markup, "html.parser").get_text("\n", strip=True)
+    return "\n".join(line for line in (clean(x, 2000) for x in text.splitlines()) if line)
+
+
+def tiqmo_cms_payloads(source: dict[str, Any], timeout: int) -> tuple[dict[str, dict[str, Any]], str]:
+    """Fetch the official CMS JSON that tiqmo's offers page renders from.
+
+    The page loads `/localapi/api/pages/<id>?locale=<lang>`; its campaign/offer blocks
+    carry the same title, description and popup text the LEARN MORE modal shows.
+    Plain HTTP is tried first; if bot protection answers with HTML, the same request
+    is made from inside a real browser page on tiqmo.com.
+    """
+    api = clean(source.get("cms_api_url"), 400)
+    locales = source.get("cms_locales") or ["en", "ar"]
+    payloads: dict[str, dict[str, Any]] = {}
+    http = session()
+    for locale in locales:
+        try:
+            response = http.get(f"{api}?locale={locale}", timeout=timeout, headers={"Accept": "application/json", "Referer": source["url"]})
+            if response.ok and "json" in response.headers.get("Content-Type", "").casefold():
+                payloads[locale] = response.json()
+        except Exception:
+            pass
+    if len(payloads) == len(locales):
+        return payloads, "http"
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
+        try:
+            page = browser.new_page(user_agent=USER_AGENT, locale="en-US")
+            page.goto(source["url"], wait_until="domcontentloaded", timeout=timeout * 1000)
+            for locale in locales:
+                if locale in payloads:
+                    continue
+                data = page.evaluate(
+                    """async (url) => { const r = await fetch(url, {headers: {Accept: 'application/json'}, credentials: 'same-origin'});
+                       if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return null; return await r.json(); }""",
+                    f"{api}?locale={locale}",
+                )
+                if isinstance(data, dict):
+                    payloads[locale] = data
+        finally:
+            browser.close()
+    return payloads, "browser"
+
+
+def tiqmo_api_items(competitor: dict[str, Any], source: dict[str, Any], config: dict[str, Any], checked: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Read tiqmo campaigns/offers from the official CMS JSON; modal clicking is the fallback."""
+    key = f"website:{competitor['id']}:{source['id']}"
+    status = {
+        "source_key": key, "competitor_id": competitor["id"], "source_type": "website", "platform": "website",
+        "url": source["url"], "checked_at": checked, "success": False, "item_count": 0, "error": None,
+        "skipped_general_links": 0, "fetch_mode": "cms_api", "verification_method": "official_website_modal",
+    }
+    timeout = int(source.get("request_timeout_seconds", config["settings"].get("request_timeout_seconds", 25)))
+    try:
+        payloads, transport = tiqmo_cms_payloads(source, timeout)
+    except Exception as exc:
+        payloads, transport = {}, "error"
+        status["error"] = clean(f"{type(exc).__name__}: {exc}", 300)
+    primary = payloads.get("en") or next(iter(payloads.values()), None)
+    if not isinstance(primary, dict) or not isinstance(primary.get("layout"), list):
+        print(f"[tiqmo cms] unavailable ({status['error'] or 'no JSON'}); falling back to modal capture")
+        rows, modal_status = tiqmo_modal_items(competitor, source, config, checked)
+        modal_status["cms_api_error"] = status["error"] or "no JSON payload"
+        return rows, modal_status
+    status["cms_transport"] = transport
+    status["cms_updated_at"] = clean(primary.get("updatedAt"), 60) or None
+    secondary = payloads.get("ar") if primary is payloads.get("en") else None
+
+    groups = [("campaignBlock", "campaign", "tiqmo Campaigns"), ("offerBlock", "merchant_offer", "tiqmo Offers")]
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    tab_counts: dict[str, int] = {}
+    for layout_index, block_group in enumerate(primary["layout"]):
+        if not isinstance(block_group, dict):
+            continue
+        twin_group = ((secondary or {}).get("layout") or [None] * (layout_index + 1))[layout_index] if secondary else None
+        for field, record_type, section in groups:
+            blocks = [b for b in (block_group.get(field) or []) if isinstance(b, dict)]
+            twins = [b for b in ((twin_group or {}).get(field) or []) if isinstance(b, dict)]
+            tab_counts[section] = tab_counts.get(section, 0) + len(blocks)
+            for index, block in enumerate(blocks):
+                # The modal heading is the popup title; fall back to the card title.
+                title = repair_mojibake_text(_cms_block_field(block, "titlep") or _cms_block_field(block, "title"), 260)
+                card_title = repair_mojibake_text(_cms_block_field(block, "title"), 260)
+                description = repair_mojibake_text(_cms_block_field(block, "desc"), 1200)
+                terms = repair_mojibake_text(_cms_html_text(_cms_block_field(block, "popup")), 10000)
+                title = strip_validity_prefix(title or card_title or (terms.split("\n", 1)[0] if terms else ""))
+                if not title:
+                    continue
+                modal_text = "\n".join(x for x in (title, card_title if card_title != title else "", description, terms) if x)
+                twin = twins[index] if index < len(twins) else {}
+                twin_text = "\n".join(x for x in (
+                    repair_mojibake_text(_cms_block_field(twin, "titlep") or _cms_block_field(twin, "title"), 260),
+                    repair_mojibake_text(_cms_block_field(twin, "desc"), 1200),
+                    repair_mojibake_text(_cms_html_text(_cms_block_field(twin, "popup")), 10000),
+                ) if x) if twin else ""
+                if contains_mojibake(title) or contains_mojibake(modal_text):
+                    print(f"[tiqmo cms {section} {index + 1}] corrupted text rejected")
+                    continue
+                identity = normalized_title(title) or digest(modal_text[:500])
+                seen_key = f"{record_type}:{identity}"
+                if seen_key in seen:
+                    continue
+                seen.add(seen_key)
+                start_date, end_date, date_evidence = listing_date_hints(terms or modal_text)
+                if not end_date and twin_text:
+                    start_date, end_date, date_evidence = listing_date_hints(twin_text)
+                category, categories = taxonomy_match(f"{title} {modal_text}", config)
+                if record_type == "merchant_offer":
+                    category, categories = "merchant", ["merchant"]
+                mechanics, themes = infer_tags(f"{title} {modal_text}")
+                current_status, active = lifecycle_status({"start_date": start_date, "end_date": end_date})
+                image_path = clean(_cms_block_field(block, "img"), 400)
+                image = canonical(source["url"], image_path) if image_path else None
+                locator = {"type": "modal", "section": section, "label": title, "ordinal": index + 1, "cms_block_id": clean(block.get("id"), 80) or None}
+                identity_digest = digest("official-modal", identity) if record_type == "campaign" else digest("official-modal", record_type, identity)
+                snippet = modal_text + (f"\n\n{twin_text}" if twin_text else "")
+                rows.append({
+                    "id": f"detected:{competitor['id']}:{identity_digest}",
+                    "competitor_id": competitor["id"], "source_key": key, "source_type": "website", "platform": "website",
+                    "content_type": record_type, "suggested_record_type": record_type,
+                    "campaign_category": category, "primary_category": category, "categories": categories,
+                    "title": title, "snippet": snippet[:12000], "summary": modal_text[:1600],
+                    "link": source["url"], "official_campaign_page_url": source["url"], "primary_official_source_url": source["url"],
+                    "source_locator": locator, "source_detail_type": "modal", "social_links": {}, "social_link_count": 0,
+                    "published_at": None, "start_date": start_date, "end_date": end_date,
+                    "date_evidence": {"modal": date_evidence} if date_evidence else {},
+                    "evidence_snapshot": date_evidence or modal_text[:1200],
+                    "current_status": current_status, "active": active, "direct_link": False, "verified": True,
+                    "official_discovery": True, "discovery_section": section, "review_required": False, "review_reasons": [],
+                    "classification_method": "tiqmo_official_tab", "confidence": "high",
+                    "mechanic_tags": mechanics, "theme_tags": themes,
+                    "media": ({"url": image, "type": "image", "thumbnail_url": image, "source_type": "official_website",
+                               "source_url": source["url"], "verification_method": "official_website_modal"} if image else None),
+                    "source_verification": {
+                        "status": "verified_website", "verification_method": "official_website_modal", "checked_at": checked,
+                        "source_url": source["url"], "source_locator": locator, "source_changed": False, "conflicts": [], "error": None,
+                    },
+                })
+    status["tab_counts"] = tab_counts
+    status["item_count"] = status["modal_count"] = len(rows)
+    status["success"] = bool(rows)
+    if not rows:
+        status["error"] = "tiqmo CMS answered but contained no campaign or offer blocks"
+    return rows, status
 
 
 def tiqmo_modal_items(competitor: dict[str, Any], source: dict[str, Any], config: dict[str, Any], checked: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -1291,8 +1453,11 @@ def website_items(http: requests.Session, competitor: dict[str, Any], source: di
     if not allowed:
         status.update(error=robots_policy.describe(policy_reason), paused_reason=policy_reason, fetch_mode="skipped")
         return [], status
-    if source.get("discovery_mode") == "modal" and (source.get("parser") or competitor.get("id")) == "tiqmo":
-        return tiqmo_modal_items(competitor, source, config, checked)
+    if (source.get("parser") or competitor.get("id")) == "tiqmo":
+        if source.get("discovery_mode") == "cms_api" and source.get("cms_api_url"):
+            return tiqmo_api_items(competitor, source, config, checked)
+        if source.get("discovery_mode") == "modal":
+            return tiqmo_modal_items(competitor, source, config, checked)
     markup = ""
     request_error = None
     try:
