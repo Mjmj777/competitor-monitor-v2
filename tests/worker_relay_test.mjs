@@ -38,20 +38,19 @@ for (const bad of ["https://evil.example/", "http://barq.com/", "https://barq.co
 }
 assert.equal(calls.length, 0);
 
-// tiqmo: only robots.txt, the offers page and the CMS JSON.
-for (const bad of ["https://tiqmo.com/", "https://tiqmo.com/en/cards", "https://tiqmo.com/localapi/api/users/1",
-  "https://tiqmo.com/localapi/api/pages/6/../../users", "https://www.tiqmo.com/en/offers", "https://tiqmo.com/admin"]) {
+// tiqmo is not relayed (it does not answer Workers).
+for (const bad of ["https://tiqmo.com/localapi/api/pages/6?locale=en", "https://tiqmo.com/en/offers"]) {
   assert.equal((await relay(bad)).status, 400, bad);
 }
 assert.equal(calls.length, 0);
-script = { "https://tiqmo.com/localapi/api/pages/6?locale=en": { body: '{"layout":[]}', headers: { "Content-Type": "application/json" } },
-  "https://tiqmo.com/en/offers": { body: "<html></html>" }, "https://tiqmo.com/robots.txt": { body: "User-agent: *" } };
-for (const ok of Object.keys(script)) {
-  const r = await relay(ok);
-  assert.equal(r.status, 200, ok);
-  assert.equal(r.headers.get("X-Relay-Final-Url"), ok);
-}
-calls.length = 0;
+
+// A hanging upstream is cut off and reported, not left open.
+assert.match(source, /AbortSignal\.timeout\(RELAY_TIMEOUT_MS\)/);
+script = { "https://barq.com/slow": { status: 200 } };
+const realFetch = globalThis.fetch;
+globalThis.fetch = async () => { throw new DOMException("timed out", "TimeoutError"); };
+assert.equal((await relay("https://barq.com/slow")).status, 502);
+globalThis.fetch = realFetch;
 
 // Normal page: body passes through, final URL reported, never cached, our token is not forwarded.
 script = { "https://barq.com/ar/offers/": { body: "<title>العروض</title>", headers: { "Content-Type": "text/html; charset=utf-8" } } };

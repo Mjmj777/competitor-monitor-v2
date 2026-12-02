@@ -1,7 +1,7 @@
 const GITHUB_REPOSITORY = "Mjmj777/competitor-monitor-v2";
 const GITHUB_WORKFLOW = "monitor.yml";
 const GITHUB_REVIEW_WORKFLOW = "review.yml";
-const WORKER_BUILD = "5.18.0";
+const WORKER_BUILD = "5.18.1";
 const REFRESH_TARGETS = new Set([
   "all",
   "stc-bank",
@@ -1051,13 +1051,11 @@ function escapeHtml(value) {
 // indistinguishable from a missing page. Only hosts in RELAY_HOSTS are reachable,
 // paths that robots.txt disallows are refused, and redirects are followed only
 // while they stay on an allowed host.
-const RELAY_HOSTS = new Set(["barq.com", "www.barq.com", "tiqmo.com"]);
-// barq: everything robots.txt allows. tiqmo: only robots.txt, the offers page and the
-// CMS JSON it renders from (tiqmo intermittently blocks GitHub-hosted runners too).
+const RELAY_HOSTS = new Set(["barq.com", "www.barq.com"]);
+// barq: everything robots.txt allows. (tiqmo was tried on 2026-12-02 and does not answer Workers.)
 const RELAY_PATH_RULES = {
   "barq.com": barqRelayPath,
   "www.barq.com": barqRelayPath,
-  "tiqmo.com": (path) => /^\/(?:robots\.txt|localapi\/api\/pages\/\d{1,4}|(?:en|ar)\/offers\/?)$/i.test(path),
 };
 const RELAY_BLOCKED_PATHS = [/^\/api\//i, /^\/_next\//i];
 const RELAY_ALLOWED_PATHS = [/^\/api\/media\//i, /^\/_next\/static\//i, /^\/_next\/image/i];
@@ -1065,6 +1063,7 @@ function barqRelayPath(path) {
   return !(RELAY_BLOCKED_PATHS.some((rule) => rule.test(path)) && !RELAY_ALLOWED_PATHS.some((rule) => rule.test(path)));
 }
 const RELAY_MAX_REDIRECTS = 5;
+const RELAY_TIMEOUT_MS = 20000;
 const RELAY_USER_AGENT = "Mozilla/5.0 (compatible; CompetitorMonitor/5.18; +https://competitor-monitors.com)";
 
 function relayNotFound() {
@@ -1112,7 +1111,7 @@ async function handleRelay(request, env) {
   let upstream;
   for (let hop = 0; hop <= RELAY_MAX_REDIRECTS; hop++) {
     try {
-      upstream = await fetch(target.toString(), { method: "GET", headers, redirect: "manual" });
+      upstream = await fetch(target.toString(), { method: "GET", headers, redirect: "manual", signal: AbortSignal.timeout(RELAY_TIMEOUT_MS) });
     } catch {
       return jsonResponse({ error: "relay_upstream_unreachable" }, 502, { "Cache-Control": "no-store" });
     }

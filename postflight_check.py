@@ -88,7 +88,8 @@ scan=data.get('full_review_scan') or {}
 actual_review=sum(i.get('active') is not False and i.get('review_required') for i in items)
 if not scan.get('completed_at'):fail('Full Needs Review reconciliation summary is missing')
 if int(scan.get('review_after',-1))!=actual_review:fail(f'Full review summary reports {scan.get("review_after")}, actual queue is {actual_review}')
-if int(scan.get('review_before',0))<actual_review:fail('Full review reconciliation increased the Needs Review queue unexpectedly')
+# Promotional intake (recent unlinked promotional posts) is the one expected source of new review rows.
+if int(scan.get('review_before',0))+int(scan.get('promotional_intake',0))<actual_review:fail('Full review reconciliation increased the Needs Review queue unexpectedly')
 routine_reasons={'social_campaign_match_uncertain','social_post_cannot_create_campaign','ai_needs_review','new_social_campaign_needs_review','potential_merchant_offer_unmatched'}
 for row in items:
     if row.get('content_type')=='awareness' and routine_reasons&set(row.get('review_reasons') or []):

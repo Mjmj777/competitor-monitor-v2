@@ -15,8 +15,8 @@ from urllib.parse import quote, urlsplit
 import requests
 from requests.adapters import HTTPAdapter
 
-# tiqmo.com intermittently blocks GitHub-hosted runners as well (2026-12-02).
-RELAY_HOSTS = ("barq.com", "www.barq.com", "tiqmo.com")
+# tiqmo.com was tried on 2026-12-02: it hangs for Cloudflare Workers, so it stays direct.
+RELAY_HOSTS = ("barq.com", "www.barq.com")
 TOKEN_HEADER = "X-Relay-Token"
 
 
