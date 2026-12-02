@@ -210,8 +210,11 @@ try:
     pos_export=wf.find('python export_excel.py')
     if min(pos_enhance,pos_post,pos_export)<0 or not (pos_enhance < pos_post < pos_export):
         fail('Workflow must run enhance.py -> postflight_check.py -> export_excel.py in this order')
-    if 'cron: "0 * * * *"' not in wf and "cron: '0 * * * *'" not in wf:
-        fail('Workflow schedule must run once per hour')
+    _cron=re.search(r"cron:\s*[\"']([0-9]{1,2}) (\*|\*/2) \* \* \*[\"']",wf)
+    if not _cron:
+        fail('Workflow schedule must run every hour or every 2 hours')
+    elif _cron.group(1)=='0':
+        fail('Workflow schedule must avoid minute 0 (GitHub drops top-of-hour scheduled runs)')
     if 'workflow_dispatch:' not in wf or 'python monitor.py --competitor "$TARGET_COMPETITOR"' not in wf:
         fail('Workflow manual competitor input is not connected to monitor.py')
     if 'python enhance.py --competitor "$TARGET_COMPETITOR"' not in wf:

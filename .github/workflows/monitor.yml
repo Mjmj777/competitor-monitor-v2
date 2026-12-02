@@ -10,7 +10,9 @@ on:
       - manual_overrides.json
       - competitor_campaigns_latest.xlsx
   schedule:
-    - cron: "0 * * * *"
+    # Off the top of the hour: GitHub delays or drops scheduled runs at minute 0 under
+    # load (only 1-2 of 24 hourly runs actually ran per day in Nov-Dec 2026).
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       competitor:
@@ -34,6 +36,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: competitor-monitor-cloudflare
@@ -135,6 +138,7 @@ jobs:
         run: python export_excel.py
 
       - name: Commit generated monitoring data
+        id: commit
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
@@ -142,7 +146,9 @@ jobs:
           git add data.json state.json competitor_campaigns_latest.xlsx
           if git diff --cached --quiet; then
             echo "No generated data changes to commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
             git commit -m "chore: refresh competitor intelligence (${{ inputs.competitor || 'all' }})"
             for attempt in 1 2 3; do
               if git push origin HEAD:main; then
@@ -161,6 +167,7 @@ jobs:
           fi
 
       - name: Verify Cloudflare deployment settings
+        if: steps.commit.outputs.changed == 'true' || github.event_name != 'schedule'
         env:
           CLOUDFLARE_WORKER_NAME: ${{ vars.CLOUDFLARE_WORKER_NAME }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -172,6 +179,7 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "Missing repository secret CLOUDFLARE_API_TOKEN"; exit 1; }
 
       - name: Prepare Cloudflare static assets
+        if: steps.commit.outputs.changed == 'true' || github.event_name != 'schedule'
         shell: bash
         run: |
           mkdir -p cloudflare-site/assets
@@ -180,9 +188,33 @@ jobs:
           cp -R assets/. cloudflare-site/assets/
 
       - name: Deploy Worker and site to Cloudflare
+        if: steps.commit.outputs.changed == 'true' || github.event_name != 'schedule'
         uses: cloudflare/wrangler-action@v3
         with:
           wranglerVersion: "4.157.0"
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --name ${{ vars.CLOUDFLARE_WORKER_NAME }}
+
+      - name: Update monitor health alert issue
+        if: always() && hashFiles('data.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set +e
+          python tools/health_alerts.py data.json health-alert.md > /dev/null
+          problems=$(grep -c '^- \*\*' health-alert.md)
+          title="Monitor health alert"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number' 2>/dev/null)
+          if [ "$problems" -gt 0 ]; then
+            if [ -n "$number" ]; then
+              gh issue edit "$number" --body-file health-alert.md
+            else
+              gh issue create --title "$title" --body-file health-alert.md
+            fi
+          elif [ -n "$number" ]; then
+            gh issue comment "$number" --body "All monitored problems cleared in run ${{ github.run_id }}."
+            gh issue close "$number"
+          fi
+          exit 0
