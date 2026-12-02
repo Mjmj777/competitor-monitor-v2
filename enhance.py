@@ -2580,6 +2580,27 @@ def campaign_evidence_identities(row):
         if specific_social_post_url(value):identities.add(social_identity(value))
     return identities
 
+def _official_page_slugs(row):
+    """Slugs of the row's own official detail pages (not social, not modal, not listings)."""
+    if (row.get("source_verification") or {}).get("verification_method")=="official_website_modal" or row.get("source_detail_type")=="modal":return set()
+    slugs=set()
+    for value in (row.get("official_campaign_page_url"),row.get("primary_official_source_url"),row.get("link")):
+        if not value or social_url(value) or not detail_url_identity(value):continue
+        path=(urlsplit(str(value)).path or "").rstrip("/")
+        slug=re.sub(r"\.(?:html?|aspx|php)$","",path.rsplit("/",1)[-1].casefold())
+        if slug:slugs.add(slug)
+    return slugs
+
+def distinct_official_pages(row,target):
+    """True when both records have their own official pages and none is the same offer.
+
+    Language twins share a slug (/en/offers/offer-75 and /ar/offers/offer-75). Different
+    slugs are different offers even when the title is the same merchant name, e.g. Mobily
+    Pay publishes a new "Vogacloset" page (offer-49, offer-75) for each promotion.
+    """
+    a,b=_official_page_slugs(row),_official_page_slugs(target)
+    return bool(a and b and not (a&b))
+
 def campaign_concept_key(row):
     """Known bilingual Alinma Pay identities whose Arabic/English titles do not overlap."""
     if row.get("content_type")!="campaign" or row.get("competitor_id")!="alinma-pay":return ""
@@ -2701,8 +2722,12 @@ def consolidate_duplicates(data):
         target=None
         for u in urls:
             if (comp,record_type,u) in by_url:target=by_url[(comp,record_type,u)];break
+        title_blocked=False
         if target is None and title_key and not generic_campaign_title(row.get("title")):
             target=by_title.get((comp,record_type,title_key))
+            if target is not None and distinct_official_pages(row,target):
+                row["suggested_campaign_id"]=row.get("suggested_campaign_id") or target.get("id")
+                downgraded+=1;target=None;title_blocked=True
         concept_key=campaign_concept_key(row)
         if target is None and concept_key:
             compatible=[candidate for candidate in kept if (
@@ -2714,11 +2739,13 @@ def consolidate_duplicates(data):
             if compatible:
                 compatible.sort(key=lambda candidate:abs((dt(candidate.get("start_date")).date()-dt(row.get("start_date")).date()).days))
                 target=compatible[0]
-        if target is None and title_key and not generic_campaign_title(row.get("title")):
+        if target is None and not title_blocked and title_key and not generic_campaign_title(row.get("title")):
             scored=[(title_similarity(row.get("title"),c.get("title")),c) for c in kept if c.get("competitor_id")==comp and c.get("content_type")==record_type and c.get("campaign_category")==row.get("campaign_category")]
             if scored:
                 score,cand=max(scored,key=lambda x:x[0])
-                if score>=.94:target=cand
+                if score>=.94 and not distinct_official_pages(row,cand):target=cand
+                elif score>=.94:
+                    row["suggested_campaign_id"]=row.get("suggested_campaign_id") or cand.get("id");downgraded+=1
         if target is None:
             kept.append(row)
             if title_key and not generic_campaign_title(row.get("title")):by_title[(comp,record_type,title_key)]=row

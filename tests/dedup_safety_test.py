@@ -95,3 +95,24 @@ data = {"items": [copy.deepcopy(target), weak]}
 assert enhance.consolidate_duplicates(data) == 0
 
 print("Deduplication safety tests passed")
+
+
+# Same merchant title on two different official pages (Mobily Pay "Vogacloset"
+# offer-49 in September and offer-75 in November) are different offers: never merged.
+def _vc(ident, url, end, active):
+    return {"id": ident, "competitor_id": "mobily-pay", "content_type": "merchant_offer", "source_type": "website",
+            "title": "Vogacloset", "link": url, "official_campaign_page_url": url, "end_date": end, "active": active,
+            "campaign_category": "merchant", "verified": True}
+
+
+_data = {"items": [_vc("detected:mobily-pay:vc49", "https://mobilypay.sa/en/offers/offer-49.html", "2026-09-30T00:00:00+00:00", False),
+                   _vc("detected:mobily-pay:vc75", "https://mobilypay.sa/en/offers/offer-75.html", "2026-11-30T00:00:00+00:00", True)]}
+assert enhance.consolidate_duplicates(_data) == 0
+assert {i["id"] for i in _data["items"]} == {"detected:mobily-pay:vc49", "detected:mobily-pay:vc75"}
+assert _data["deduplication"]["downgraded_to_suggestion"] == 1
+# Language twins (same slug) still merge.
+_twin = {"items": [_vc("detected:mobily-pay:en75", "https://mobilypay.sa/en/offers/offer-75.html", None, True),
+                   _vc("detected:mobily-pay:ar75", "https://mobilypay.sa/ar/offers/offer-75.html", None, True)]}
+enhance.consolidate_duplicates(_twin)
+assert len(_twin["items"]) == 1
+print("Same-title different-page merchant offers are kept apart")
