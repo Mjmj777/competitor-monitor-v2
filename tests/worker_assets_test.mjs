@@ -55,8 +55,8 @@ assert.equal(assetRequests, 1);
 // Versioned scripts/styles and logos may be reused by the signed-in browser.
 const anyAssetEnv = { ...env, ASSETS: { async fetch() { return new Response("ok", { status: 200, headers: { "Cache-Control": "public, max-age=3600" } }); } } };
 const cacheFor = async (path) => (await worker.fetch(new Request(`https://competitor-monitors.com${path}`, { headers: { Cookie: cookie } }), anyAssetEnv)).headers.get("cache-control");
-assert.equal(await cacheFor("/assets/common.js?v=5.17.0"), "private, max-age=604800, immutable");
-assert.equal(await cacheFor("/assets/styles.css?v=5.17.0"), "private, max-age=604800, immutable");
+assert.equal(await cacheFor("/assets/common.js?v=5.18.0"), "private, max-age=604800, immutable");
+assert.equal(await cacheFor("/assets/styles.css?v=5.18.0"), "private, max-age=604800, immutable");
 assert.equal(await cacheFor("/assets/common.js"), "private, no-cache", "unversioned scripts must revalidate");
 assert.equal(await cacheFor("/assets/logos/barq.svg"), "private, max-age=86400");
 assert.equal(await cacheFor("/competitor_campaigns_latest.xlsx"), "private, no-cache");

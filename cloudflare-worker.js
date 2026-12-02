@@ -1,7 +1,7 @@
 const GITHUB_REPOSITORY = "Mjmj777/competitor-monitor-v2";
 const GITHUB_WORKFLOW = "monitor.yml";
 const GITHUB_REVIEW_WORKFLOW = "review.yml";
-const WORKER_BUILD = "5.17.0";
+const WORKER_BUILD = "5.18.0";
 const REFRESH_TARGETS = new Set([
   "all",
   "stc-bank",
@@ -1051,11 +1051,21 @@ function escapeHtml(value) {
 // indistinguishable from a missing page. Only hosts in RELAY_HOSTS are reachable,
 // paths that robots.txt disallows are refused, and redirects are followed only
 // while they stay on an allowed host.
-const RELAY_HOSTS = new Set(["barq.com", "www.barq.com"]);
+const RELAY_HOSTS = new Set(["barq.com", "www.barq.com", "tiqmo.com"]);
+// barq: everything robots.txt allows. tiqmo: only robots.txt, the offers page and the
+// CMS JSON it renders from (tiqmo intermittently blocks GitHub-hosted runners too).
+const RELAY_PATH_RULES = {
+  "barq.com": barqRelayPath,
+  "www.barq.com": barqRelayPath,
+  "tiqmo.com": (path) => /^\/(?:robots\.txt|localapi\/api\/pages\/\d{1,4}|(?:en|ar)\/offers\/?)$/i.test(path),
+};
 const RELAY_BLOCKED_PATHS = [/^\/api\//i, /^\/_next\//i];
 const RELAY_ALLOWED_PATHS = [/^\/api\/media\//i, /^\/_next\/static\//i, /^\/_next\/image/i];
+function barqRelayPath(path) {
+  return !(RELAY_BLOCKED_PATHS.some((rule) => rule.test(path)) && !RELAY_ALLOWED_PATHS.some((rule) => rule.test(path)));
+}
 const RELAY_MAX_REDIRECTS = 5;
-const RELAY_USER_AGENT = "Mozilla/5.0 (compatible; CompetitorMonitor/5.17; +https://competitor-monitors.com)";
+const RELAY_USER_AGENT = "Mozilla/5.0 (compatible; CompetitorMonitor/5.18; +https://competitor-monitors.com)";
 
 function relayNotFound() {
   return new Response("Not found", {
@@ -1074,12 +1084,11 @@ function relayTarget(value) {
   if (target.protocol !== "https:" || target.username || target.password || target.port) {
     return null;
   }
-  if (!RELAY_HOSTS.has(target.hostname.toLowerCase())) {
+  const host = target.hostname.toLowerCase();
+  if (!RELAY_HOSTS.has(host) || typeof RELAY_PATH_RULES[host] !== "function") {
     return null;
   }
-  const blocked = RELAY_BLOCKED_PATHS.some((rule) => rule.test(target.pathname))
-    && !RELAY_ALLOWED_PATHS.some((rule) => rule.test(target.pathname));
-  return blocked ? null : target;
+  return RELAY_PATH_RULES[host](target.pathname) ? target : null;
 }
 
 async function handleRelay(request, env) {
