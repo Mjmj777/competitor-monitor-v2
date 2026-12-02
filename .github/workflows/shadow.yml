@@ -72,6 +72,7 @@ jobs:
           python tests/login_shell_test.py
           python tests/removed_page_test.py
           python tests/admin_edit_test.py
+          python tests/social_campaign_capture_test.py
           python tests/alinma_dedup_hotfix_test.py
 
       - name: Pre-flight checks
