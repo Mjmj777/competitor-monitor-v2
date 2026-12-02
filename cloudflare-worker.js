@@ -304,7 +304,7 @@ async function sign(value, secret) {
 async function serveProtectedContent(request, env) {
   if (env?.ASSETS && typeof env.ASSETS.fetch === "function") {
     const assetResponse = await env.ASSETS.fetch(request);
-    return privateAssetResponse(assetResponse);
+    return privateAssetResponse(assetResponse, request);
   }
 
   // The GitHub Pages fallback was removed: it served the dataset from a public
@@ -315,14 +315,34 @@ async function serveProtectedContent(request, env) {
   });
 }
 
-function privateAssetResponse(response) {
+function assetCacheControl(request) {
+  // Every request still passes through this Worker (run_worker_first), so caching is
+  // only ever "private" to the signed-in browser:
+  // - versioned scripts/styles (?v=...) and logos: reuse without a request,
+  // - data, report and pages: revalidate on every load (ETag -> 304 when unchanged).
+  if (!request) return "private, no-store";
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return "private, no-store";
+  }
+  const path = url.pathname;
+  if (path.startsWith("/assets/logos/")) return "private, max-age=86400";
+  if (path.startsWith("/assets/") && url.searchParams.has("v") && /\.(?:js|css)$/.test(path)) {
+    return "private, max-age=604800, immutable";
+  }
+  return "private, no-cache";
+}
+
+function privateAssetResponse(response, request) {
   const responseHeaders = new Headers(response.headers);
-  responseHeaders.set("Cache-Control", "private, no-store");
+  responseHeaders.set("Cache-Control", assetCacheControl(request));
   responseHeaders.set("X-Content-Type-Options", "nosniff");
   responseHeaders.set("X-Frame-Options", "DENY");
   responseHeaders.set("Referrer-Policy", "same-origin");
 
-  return new Response(response.body, {
+  return new Response(response.status === 304 ? null : response.body, {
     status: response.status,
     statusText: response.statusText,
     headers: responseHeaders,
