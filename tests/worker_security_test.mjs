@@ -70,6 +70,6 @@ assert.doesNotMatch(source, /github\.io/, "Worker source must not reference the 
 
 // Session endpoint reports the current build.
 const session = await worker.fetch(new Request("https://competitor-monitors.com/__session", { headers: { Cookie: cookie } }), baseEnv);
-assert.equal((await session.json()).worker_build, "5.20.0");
+assert.equal((await session.json()).worker_build, "5.21.0");
 
 console.log("Worker security tests passed");
