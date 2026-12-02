@@ -1,0 +1,42 @@
+name: barq reachability probe (temporary)
+on:
+  push:
+    branches: ["diag/barq-worker-probe"]
+permissions:
+  contents: read
+concurrency:
+  group: barq-probe
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tools/barq_probe
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Deploy probe Worker (separate from the production Worker)
+        id: deploy
+        run: |
+          npx --yes wrangler@4.157.0 deploy 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://barq-probe\.[a-z0-9-]+\.workers\.dev' deploy.log | head -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Run probe from Cloudflare's network
+        if: steps.deploy.outputs.url != ''
+        run: |
+          sleep 15
+          for i in 1 2 3; do
+            curl -s --max-time 120 "${{ steps.deploy.outputs.url }}" -o result.json && python3 -c "import json;json.load(open('result.json'))" && break
+            sleep 15
+          done
+          echo "===== PROBE RESULT ====="
+          cat result.json
+      - name: Delete probe Worker
+        if: always()
+        run: npx --yes wrangler@4.157.0 delete --name barq-probe --force || true
