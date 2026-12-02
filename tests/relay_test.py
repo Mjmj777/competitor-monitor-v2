@@ -81,7 +81,8 @@ def robots_transport(self, request, **kwargs):
     seen.append((request.url, dict(request.headers)))
     response = requests.Response()
     response.status_code = 200
-    response._content = b"User-Agent: *\nAllow: /\nDisallow: /api/\n"
+    # Python < 3.13 robotparser applies the first matching rule, so list Disallow first.
+    response._content = b"User-Agent: *\nDisallow: /api/\nAllow: /\n"
     response.headers["Content-Type"] = "text/plain"
     response.url = request.url
     response.request = request
