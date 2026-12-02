@@ -73,6 +73,7 @@ class NotFound:
 
 
 requests.Session.get = lambda self, url, **kw: NotFound()
+enhance.robots_policy.check = lambda url, timeout=10.0: (True, "allowed")  # hermetic: no live robots.txt
 row = offer("check404", official_discovery=True, verified=True)
 row["link"] = row["official_campaign_page_url"] = "https://barq.com/ar/offers/check404/"
 st = {"detail_cache": {}}
