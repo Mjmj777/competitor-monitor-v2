@@ -270,17 +270,17 @@ try:
     idx=(BASE/'index.html').read_text(encoding='utf-8')
     competitor=(BASE/'competitor.html').read_text(encoding='utf-8')
     common=(BASE/'assets/common.js').read_text(encoding='utf-8')
-    if 'const WORKER_BUILD = "5.18.0"' not in worker:
-        fail('cloudflare-worker.js is outdated; upload the v5.18.0 Worker reference file')
+    if 'const WORKER_BUILD = "5.18.1"' not in worker:
+        fail('cloudflare-worker.js is outdated; upload the v5.18.1 Worker reference file')
     if 'github.io' in worker or 'proxyToFallbackOrigin' in worker:
         fail('Worker must not proxy to the public GitHub Pages origin')
     if 'decodeURIComponent(target)' not in worker or '[\\\\\\u0000-\\u001f\\u007f]' not in worker:
         fail('Worker safeRedirect must reject backslashes and control characters')
     relay_hosts=re.search(r'const RELAY_HOSTS = new Set\(\[([^\]]*)\]\)', worker)
-    if not relay_hosts or set(re.findall(r'"([^"]+)"', relay_hosts.group(1))) != {'barq.com','www.barq.com','tiqmo.com'}:
-        fail('Worker relay must stay limited to barq.com, www.barq.com and tiqmo.com')
-    if 'localapi\\/api\\/pages' not in worker:
-        fail('Worker relay must limit tiqmo.com to robots.txt, the offers page and its CMS JSON')
+    if not relay_hosts or set(re.findall(r'"([^"]+)"', relay_hosts.group(1))) != {'barq.com','www.barq.com'}:
+        fail('Worker relay must stay limited to barq.com / www.barq.com')
+    if 'AbortSignal.timeout(RELAY_TIMEOUT_MS)' not in worker:
+        fail('Worker relay must time out slow upstream requests')
     if 'secureStringEqual(supplied, expected)' not in worker or 'expected.length < 32' not in worker or 'redirect: "manual"' not in worker:
         fail('Worker relay must require RELAY_TOKEN and re-check every redirect')
     if 'CM_RELAY_TOKEN: ${{ secrets.CM_RELAY_TOKEN }}' not in wf or re.search(r'CM_RELAY_TOKEN:\s*["\']?[A-Za-z0-9]{16,}', wf):
