@@ -346,6 +346,16 @@ body { background: linear-gradient(180deg,#f7fafc 0,#f4f7f9 260px,#f8fafc 100%);
 .source-card { border:1px solid var(--border); border-radius:12px; padding:14px; background:#fff; }
 .source-card--ok { border-inline-start:4px solid #16a34a; }
 .source-card--failed { border-inline-start:4px solid #dc2626; background:#fff8f8; }
+.source-card--paused { border-inline-start:4px solid #6b7280; background:#f8fafc; }
+.source-card--stale { border-inline-start:4px solid #d97706; background:#fffbeb; }
+.source-group-title { grid-column:1 / -1; margin:14px 0 2px; font-size:14px; color:var(--text); }
+.verification-table { grid-column:1 / -1; width:100%; border-collapse:collapse; font-size:13px; margin-bottom:10px; }
+.verification-table th, .verification-table td { padding:6px 8px; border-bottom:1px solid var(--border); text-align:start; }
+.verification-table td.is-warning { color:#b91c1c; font-weight:600; }
+.verification-table td.is-muted { color:#b45309; }
+.verification-problems { grid-column:1 / -1; }
+.verification-problems summary { cursor:pointer; font-size:13px; margin:6px 0; }
+.source-list--nested { margin-top:8px; }
 .source-card>div:first-child { display:flex; justify-content:space-between; gap:10px; margin-bottom:10px; }
 .source-card dl { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:0 0 10px; }
 .source-card dl div { min-width:0; }

@@ -420,7 +420,7 @@
   }
 
   function renderFreshness() {
-    const relevant = (state.data.source_status || []).filter((status) => ["website", "social"].includes(status.source_type));
+    const relevant = (state.data.source_status || []).filter((status) => ["website", "social", "sitemap"].includes(status.source_type));
     const latestByCompetitor = new Map();
     relevant.filter((status) => status.success && status.last_success_at).forEach((status) => {
       const current = latestByCompetitor.get(status.competitor_id);
@@ -473,19 +473,51 @@
   function renderSources() {
     if (!C.isAdmin()) return;
     const statuses = state.data.source_status || [];
-    const discovery = statuses.filter((status) => ["website", "social"].includes(status.source_type));
-    const ok = discovery.filter((status) => status.success).length;
-    const bad = discovery.length - ok;
-    document.getElementById("source-health-summary").textContent = `${ok} ${C.t("healthy")} · ${bad} ${C.t("failed")}`;
+    // Discovery (listings, sitemaps, social feeds) and offer-page verification are
+    // different questions; mixing them hid 244 failed page checks behind "31/31".
+    const discovery = statuses.filter((status) => ["website", "social", "sitemap"].includes(status.source_type));
+    const details = statuses.filter((status) => status.source_type === "campaign_detail");
+    const kinds = discovery.map((status) => C.sourceState(status));
+    const count = (kind) => kinds.filter((value) => value === kind).length;
+    const verification = state.data.verification_summary || {};
+    const summaryParts = [`${count("ok") + count("empty")} ${C.t("healthy")}`, `${count("failed")} ${C.t("failed")}`];
+    if (count("paused")) summaryParts.push(`${count("paused")} ${C.t("paused")}`);
+    if (count("stale")) summaryParts.push(`${count("stale")} ${C.t("stale")}`);
+    if (details.length) summaryParts.push(`${C.t("offerVerification")}: ${verification.last_check_ok ?? details.filter((d) => d.success).length}/${details.length}`);
+    document.getElementById("source-health-summary").textContent = summaryParts.join(" · ");
     const performance = state.data.detail_verification_stats || {};
     const timing = document.getElementById("verification-timing");
     if (timing) {
       timing.hidden = false;
-      timing.textContent = performance.completed_at ? `${C.t("verificationTiming")}: ${Number(performance.elapsed_seconds || 0).toFixed(1)}s · ${Number(performance.network_checks || 0)} ${C.t("networkChecks")} · ${C.formatDate(performance.completed_at, true)}` : `${C.t("verificationTiming")}: —`;
+      const skipped = Object.values(performance.skipped_by_policy || {}).reduce((total, value) => total + Number(value || 0), 0);
+      timing.textContent = performance.completed_at ? `${C.t("verificationTiming")}: ${Number(performance.elapsed_seconds || 0).toFixed(1)}s · ${Number(performance.network_checks || 0)} ${C.t("networkChecks")}${skipped ? ` · ${skipped} ${C.t("paused")}` : ""} · ${C.formatDate(performance.completed_at, true)}` : `${C.t("verificationTiming")}: —`;
     }
     const box = document.getElementById("source-list");
     C.clear(box);
-    statuses.forEach((status) => box.appendChild(C.sourceRow(status, state.data)));
+    box.appendChild(C.el("h4", { class: "source-group-title" }, C.t("discoverySources")));
+    const order = { failed: 0, paused: 1, stale: 2, empty: 3, ok: 4 };
+    [...discovery].sort((a, b) => order[C.sourceState(a)] - order[C.sourceState(b)] || String(a.source_key).localeCompare(String(b.source_key))).forEach((status) => box.appendChild(C.sourceRow(status, state.data)));
+    if (!details.length) return;
+    box.appendChild(C.el("h4", { class: "source-group-title" }, C.t("offerVerification")));
+    const competitors = Object.fromEntries((state.data.competitors || []).map((competitor) => [competitor.id, competitor]));
+    const table = C.el("table", { class: "verification-table" }, C.el("thead", {}, C.el("tr", {}, C.el("th", {}, ""), C.el("th", {}, C.t("verifOk")), C.el("th", {}, C.t("verifFailed")), C.el("th", {}, C.t("notCheckedRecently")))));
+    const body = C.el("tbody");
+    const grouped = {};
+    details.forEach((status) => {
+      const row = grouped[status.competitor_id] || (grouped[status.competitor_id] = { ok: 0, failed: 0, stale: 0 });
+      if (status.success) row.ok += 1; else row.failed += 1;
+      const age = C.sourceAgeHours(status.checked_at);
+      if (age === null || age > 24) row.stale += 1;
+    });
+    Object.entries(grouped).sort(([a], [b]) => a.localeCompare(b)).forEach(([id, row]) => body.appendChild(C.el("tr", {}, C.el("th", { scope: "row" }, C.competitorName(competitors[id])), C.el("td", {}, String(row.ok)), C.el("td", { class: row.failed ? "is-warning" : "" }, String(row.failed)), C.el("td", { class: row.stale ? "is-muted" : "" }, String(row.stale)))));
+    table.appendChild(body);
+    box.appendChild(table);
+    const problems = details.filter((status) => !status.success || (C.sourceAgeHours(status.checked_at) ?? 999) > 24).sort((a, b) => new Date(a.checked_at || 0) - new Date(b.checked_at || 0));
+    if (problems.length) {
+      const list = C.el("div", { class: "source-list source-list--nested" });
+      problems.slice(0, 60).forEach((status) => list.appendChild(C.sourceRow(status, state.data)));
+      box.appendChild(C.el("details", { class: "verification-problems" }, C.el("summary", {}, `${C.t("showProblemPages")} (${problems.length})`), list));
+    }
   }
 
   function renderRefreshHistory() {
