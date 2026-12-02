@@ -12,6 +12,8 @@ from dateutil import parser as dateparser
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+import robots_policy
+
 BASE = Path(__file__).resolve().parent
 DATA_PATH = BASE / "data.json"
 STATE_PATH = BASE / "state.json"
@@ -38,6 +40,31 @@ WINNER_ANNOUNCEMENT_PHRASES=(
 )
 SOCIAL_HOSTS=("instagram.com","facebook.com","m.facebook.com","x.com","twitter.com","tiktok.com")
 AI_DATE_CALLS_THIS_RUN=0
+AI_ERRORS_THIS_RUN=[]
+
+
+def _ai_error(kind,exc):
+    """Record an AI failure so it is visible in data.json, not only in the Actions log."""
+    message=f"{type(exc).__name__}: {exc}"
+    print(f"[AI {kind}] {message}")
+    AI_ERRORS_THIS_RUN.append({"kind":kind,"error":clean(message,300),"at":iso(now())})
+
+
+def ai_health(config):
+    ai=config.get("ai",{}) or {}
+    enabled={k:bool(ai.get(k)) for k in ("classification_enabled","summary_enabled","date_extraction_enabled")}
+    key_present=bool(os.environ.get("OPENAI_API_KEY"))
+    if not any(enabled.values()):status="disabled"
+    elif not key_present:status="no_api_key"
+    elif AI_ERRORS_THIS_RUN:status="failing"
+    else:status="ok"
+    seen=set();errors=[]
+    for entry in AI_ERRORS_THIS_RUN:
+        sig=(entry["kind"],entry["error"][:120])
+        if sig in seen:continue
+        seen.add(sig);errors.append(entry)
+    return {"status":status,"enabled":enabled,"api_key_present":key_present,"error_count":len(AI_ERRORS_THIS_RUN),"errors":errors[:10],"checked_at":iso(now()),
+            "policy":"advisory_only: AI may suggest classifications and links; it never deletes or merges records"}
 DETAIL_EXTRACTOR_VERSION="focused-detail-v3-mobily-en"
 CLASSIFIER_VERSION="classifier-v6-merchant-review-cleanup"
 SOCIAL_MATCHER_VERSION="social-merchant-offer-v2"
@@ -883,7 +910,7 @@ def ai_fill_dates(ex,state,config):
             r=client.responses.create(model=model,reasoning={"effort":config.get("ai",{}).get("date_extraction_reasoning","low")},text={"format":{"type":"json_schema","name":"date_extraction","schema":schema,"strict":True}},input=[{"role":"system","content":prompt},{"role":"user","content":context}])
             result=json.loads(r.output_text);inp,out=usage_numbers(r);add_usage(state,"date_extraction",model,inp,out,config);AI_DATE_CALLS_THIS_RUN+=1;cache[key]={"result":result,"at":iso(now())}
         except Exception as exc:
-            print(f"[AI date extraction] {type(exc).__name__}: {exc}");return ex
+            _ai_error("date extraction",exc);return ex
     for field in ("start_date","end_date"):
         if ex.get(field):continue
         raw=result.get(field);d=dt(raw) or parse_human_date(raw)
@@ -1000,11 +1027,18 @@ def deleted_by_override(item, overrides):
 def apply_manual_deletions(data, overrides):
     before=len(data.get("items",[]))
     data["items"]=[i for i in data.get("items",[]) if not deleted_by_override(i,overrides)]
-    valid={i.get("id") for i in data.get("items",[]) if i.get("content_type") in {"campaign","merchant_offer"}}
+    # A link breaks only when its target is gone (deleted or merged away). A target that
+    # is temporarily in Needs Review mid-pipeline (or awaiting an Admin decision) still
+    # exists; dropping the link there flagged valid evidence as "linked_campaign_deleted".
+    valid={i.get("id") for i in data.get("items",[]) if i.get("content_type") in {"campaign","merchant_offer","review"} and i.get("source_type")!="social"}
+    lookup={i.get("id"):i for i in data.get("items",[])}
     for row in data.get("items",[]):
         broken=False
         for field in ("campaign_id","linked_campaign_id","suggested_campaign_id"):
             if row.get(field) and row.get(field) not in valid:
+                target=lookup.get(row.get(field)) or {}
+                row["broken_link_target"]={"field":field,"id":row.get(field),"title":clean(target.get("title"),120),
+                                           "content_type":target.get("content_type") or "missing","at":iso(now())}
                 row[field]=None;broken=True
         if broken and row.get("source_type")=="social":
             row["review_required"]=True;row["current_status"]="Needs Review"
@@ -1105,6 +1139,21 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
         0 if not x.get("start_date") else 1,
         dt((cache.get(x.get("id")) or {}).get("checked_at")) or datetime.min.replace(tzinfo=timezone.utc)
     ))
+    # Fair share: interleave competitors (keeping each competitor's own priority order)
+    # so one slow or blocked site cannot consume the whole per-run verification quota.
+    by_competitor=defaultdict(list)
+    for item in candidates:by_competitor[item.get("competitor_id") or ""].append(item)
+    interleaved=[];queues=list(by_competitor.values())
+    while queues:
+        next_round=[]
+        for queue in queues:
+            interleaved.append(queue.pop(0))
+            if queue:next_round.append(queue)
+        queues=next_round
+    candidates=interleaved
+    host_failures=defaultdict(int)
+    host_failure_limit=max(1,int(config.get("settings",{}).get("detail_host_consecutive_failure_limit",3)))
+    skipped_policy=defaultdict(int);skipped_backoff=defaultdict(int)
 
     for item in candidates:
 
@@ -1192,6 +1241,19 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
         if due and not within_budget and not skip and not budget_notice_printed:
             print(f"[PERF] detail verification time budget reached at {elapsed_now:.1f}s; remaining pages keep last-known-good data.",flush=True)
             budget_notice_printed=True
+        host=urlsplit(str(url)).netloc.casefold()
+        if due and not skip:
+            allowed,policy_reason=robots_policy.check(url)
+            if not allowed:
+                # robots.txt disallows automated access (or the host blocks bots): keep the
+                # last-known-good evidence, do not spend quota, do not count as a failure.
+                due=False
+                skipped_policy[policy_reason]+=1
+                cached={**cached,"policy_skipped_at":iso(current),"policy_reason":policy_reason}
+                cache[item["id"]]=cached
+            elif host_failures[host]>=host_failure_limit and not manual_candidate:
+                due=False
+                skipped_backoff[host]+=1
         if due and (manual_candidate or checks<max_checks) and not skip and within_budget:
             checks+=1
             detail_status={
@@ -1222,6 +1284,7 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
                     "error":None,
                 }
                 cache[item["id"]]=cached
+                host_failures[host]=0
                 detail_status.update(success=True,item_count=1,last_success_at=iso(current))
                 if old_hash and old_hash!=ex.get("content_hash"):
                     append_change(item,"source_content_changed")
@@ -1234,6 +1297,7 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
                     "error":clean(f"{type(exc).__name__}: {exc}",500),
                 }
                 cache[item["id"]]=cached
+                host_failures[host]+=1
                 detail_status["error"]=cached["error"]
                 detail_status["last_success_at"]=cached.get("last_success_at")
             print(f"[DETAIL {checks}/{max_checks}] {'ok' if detail_status.get('success') else 'failed'} · {item.get('competitor_id')}",flush=True)
@@ -1355,6 +1419,8 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
     data["detail_verification_stats"]={
         "network_checks":checks,
         "elapsed_seconds":elapsed,
+        "skipped_by_policy":dict(skipped_policy),
+        "skipped_by_host_backoff":dict(skipped_backoff),
         "completed_at":iso(now()),
     }
     print(f"[PERF] detail verification: {checks} network checks in {elapsed:.1f}s",flush=True)
@@ -1784,6 +1850,25 @@ def _specific_official_identities(item,config):
     return identities
 
 
+def _promotion_cluster_key(item):
+    """Group posts that describe the same concrete promotion of one competitor.
+
+    Posts are grouped only on concrete evidence (corridor countries, offer values and
+    concrete mechanics). Posts without such evidence are reviewed one by one.
+    """
+    text=clean(f"{item.get('title','')} {item.get('snippet','')}",12000).casefold()
+    corridors=tuple(sorted({str(c).casefold() for c in (item.get("corridors") or []) if c}))
+    values=tuple(sorted(_offer_match_values(text)))
+    mechanics=tuple(sorted(_semantic_campaign_tags(item)&_CONCRETE_MECHANIC_TAGS))
+    if not corridors and not values:
+        # Identical reposts (same caption on several platforms) still form one group.
+        caption=re.sub(r"[^\w]+"," ",clean(item.get("title"),400).casefold(),flags=re.U).strip()[:80]
+        if len(caption)>=20:
+            return ("caption",item.get("competitor_id"),caption)
+        return ("solo",item.get("id"))
+    return ("promo",item.get("competitor_id"),corridors,values,mechanics)
+
+
 def rescan_needs_review(data,config):
     """Reconcile every Needs Review row with all known records, then clear routine content.
 
@@ -1791,13 +1876,44 @@ def rescan_needs_review(data,config):
     to an existing record; unmatched promotional posts remain Potential Campaign/Merchant Offer;
     ordinary non-promotional posts leave the review queue as Awareness.
     """
-    rows=data.get("items",[]);before=sum(i.get("active") is not False and i.get("review_required") for i in rows)
+    rows=data.get("items",[]);before=sum(bool(i.get("active") is not False and i.get("review_required")) for i in rows)
     targets=[i for i in rows if i.get("content_type") in {"campaign","merchant_offer"} and i.get("source_type")!="social" and not i.get("deleted")]
     byid={i.get("id"):i for i in targets if i.get("id")}
     url_targets=defaultdict(list)
     for target in targets:
         for identity in _specific_official_identities(target,config):url_targets[(target.get("competitor_id"),identity)].append(target)
-    summary={"review_before":before,"linked_social":0,"matched_website_duplicates":0,"awareness_cleared":0,"potential_campaigns":0,"potential_merchant_offers":0,"stale_reasons_cleared":0}
+    summary={"review_before":before,"linked_social":0,"matched_website_duplicates":0,"awareness_cleared":0,"potential_campaigns":0,"potential_merchant_offers":0,"stale_reasons_cleared":0,"promotional_intake":0}
+
+    # Promotional intake. New social posts used to enter review only when they looked
+    # like winner announcements, so concrete promotions (e.g. "zero transfer fees to
+    # Egypt") stayed plain posts forever. Recent, unlinked, never-reviewed posts that the
+    # deterministic detector marks as promotional now enter Needs Review; the loop below
+    # links them to an existing record when possible or keeps them as potential records.
+    scan_days=int((config.get("settings") or {}).get("social_promotion_scan_days",45))
+    intake_cutoff=now()-timedelta(days=scan_days)
+    clusters=defaultdict(list)
+    for item in rows:
+        if item.get("source_type")!="social" or item.get("content_type")!="social_post":continue
+        if item.get("review_required") or item.get("campaign_id") or item.get("active") is False or item.get("deleted"):continue
+        if item.get("review_decision") or item.get("review_approved") or item.get("manual_override"):continue
+        published=dt(item.get("published_at") or item.get("first_seen"))
+        if not published or published<intake_cutoff:continue
+        # Winner announcements are follow-ups, not new campaigns; they have their own flow.
+        if is_winner_announcement(item) or not social_promotion_type(item):continue
+        clusters[_promotion_cluster_key(item)].append(item)
+    # The same promotion is usually posted many times across platforms. Put one
+    # representative (the newest post) in Needs Review and attach the rest to it.
+    for key,members in clusters.items():
+        members.sort(key=lambda row:dt(row.get("published_at") or row.get("first_seen")) or datetime.min.replace(tzinfo=timezone.utc),reverse=True)
+        lead,others=(members[0],members[1:]) if key[0]!="solo" else (None,members)
+        groups=[(lead,others)] if lead else [(row,[]) for row in others]
+        for representative,related in groups:
+            representative["review_required"]=True
+            representative["review_reasons"]=list(dict.fromkeys((representative.get("review_reasons") or [])+["new_social_campaign_needs_review"]))
+            if related:
+                representative["related_post_ids"]=[row.get("id") for row in related][:50]
+                for row in related:row["related_potential_post_id"]=representative.get("id")
+            summary["promotional_intake"]+=1
 
     for item in [row for row in rows if row.get("review_required")]:
         if item.get("review_approved") or item.get("review_decision") in {"confirm_campaign","confirm_merchant_offer","confirm_merchant_offers_bulk","group_campaign","link_existing"}:continue
@@ -1811,16 +1927,27 @@ def rescan_needs_review(data,config):
                 typed=[row for row in exact if row.get("content_type")==hint]
                 if typed:exact=typed
             target=sorted(exact,key=campaign_rank,reverse=True)[0] if exact else None
+            item.pop("duplicate_match_method",None)
             if not target:
+                # Campaign similarity is only a suggestion for the Admin: two campaigns can
+                # share a corridor or a mechanic and still be different. The one automatic
+                # exception is a merchant offer whose unique merchant name, benefit values
+                # and dates all agree with an existing merchant offer (e.g. barq publishes
+                # the Arabic and English page of one offer under different slugs).
+                match=None
                 if hint=="merchant_offer":
-                    match,method=merchant_offer_match(item,candidates,include_inactive=True)
-                    if method in {"merchant_offer_exact_evidence","merchant_name_value_date"}:target=byid.get(match)
-                    elif match:item["suggested_campaign_id"]=match
+                    match,_method=merchant_offer_match(item,candidates,include_inactive=True)
+                    if match and _method in STRONG_MERCHANT_MATCHES and (byid.get(match) or {}).get("content_type")=="merchant_offer":
+                        target=byid.get(match);item["duplicate_match_method"]=_method;match=None
                 elif hint=="campaign":
-                    match,method=campaign_record_match(item,candidates,include_inactive=True)
-                    if method in {"campaign_exact_evidence","campaign_semantic_strong"}:target=byid.get(match)
-                    elif match:item["suggested_campaign_id"]=match
+                    match,_method=campaign_record_match(item,candidates,include_inactive=True)
+                if match:
+                    item["suggested_campaign_id"]=match
+                    reasons=[r for r in (item.get("review_reasons") or []) if r!="possible_duplicate_existing_record"]
+                    if "possible_related_record" not in reasons:reasons.append("possible_related_record")
+                    item["review_reasons"]=reasons
             if target:
+                # Same official detail URL within the same competitor: safe to consolidate.
                 item["duplicate_candidate_id"]=target["id"]
                 item["review_reasons"]=["possible_duplicate_existing_record"]
                 summary["matched_website_duplicates"]+=1
@@ -1899,7 +2026,7 @@ def ai_classify(posts,campaigns,state,config):
         r=client.responses.create(model=model,reasoning={"effort":config.get("ai",{}).get("classification_reasoning","low")},text={"format":{"type":"json_schema","name":"post_classification","schema":schema,"strict":True}},input=[{"role":"system","content":instructions},{"role":"user","content":json.dumps({"campaigns":allowed_campaigns,"posts":rows},ensure_ascii=False)}])
         result=json.loads(r.output_text); inp,out=usage_numbers(r); add_usage(state,"classification",model,inp,out,config); return {x["id"]:x for x in result.get("items",[])}
     except Exception as exc:
-        print(f"[AI classification] {type(exc).__name__}: {exc}");return {}
+        _ai_error("classification",exc);return {}
 
 
 def ai_classify_batched(posts,campaigns,state,config):
@@ -2088,7 +2215,8 @@ def enrich_social(data,state,config,overrides):
             patch.update(content_type="review",review_required=True,review_reasons=["ai_needs_review"])
         elif d["decision"]=="link" and d.get("matched_campaign_id") in byid:
             # Existing campaign wins. This website row will be physically merged/removed below.
-            patch.update(duplicate_candidate_id=d["matched_campaign_id"],content_type="review",review_required=True,review_reasons=["possible_duplicate_campaign"])
+            # AI is advisory: a suggested link for the Admin, never an automatic removal.
+            patch.update(suggested_campaign_id=d["matched_campaign_id"],content_type="review",review_required=True,review_reasons=["possible_duplicate_campaign"])
         elif d["record_type"]=="campaign":
             # A verified, current detail page discovered directly from the configured official
             # offers index is strong enough to register automatically. Deduplication still runs
@@ -2470,6 +2598,57 @@ def campaign_concept_period_compatible(a,b,max_start_gap_days=62):
     if b_end and a_start>b_end+grace:return False
     return True
 
+# Merchant-offer matches strict enough to consolidate automatically (unique merchant
+# name + compatible benefit values and dates, or an exact official-URL reference).
+STRONG_MERCHANT_MATCHES={"merchant_offer_exact_evidence","merchant_name_value_date"}
+
+
+def _page_language(row):
+    """'ar' or 'en' for an official page: URL language segment first, then title script.
+
+    Two pages of one merchant in the SAME language are separate offers (Mobily Pay
+    offer-13 and offer-40); the strict merchant exception only joins language twins.
+    """
+    url=str(row.get("official_campaign_page_url") or row.get("primary_official_source_url") or row.get("link") or "")
+    path=(urlsplit(url).path or "").casefold()
+    if re.search(r"(?:^|/)ar(?:/|$)",path):return "ar"
+    if re.search(r"(?:^|/)en(?:/|$)",path):return "en"
+    return "ar" if re.search(r"[\u0600-\u06ff]",str(row.get("title") or "")) else "en"
+
+
+def _record_absorbed(target,row,reason):
+    """Keep an audit trail of every record folded into another one."""
+    trail=[entry for entry in (target.get("absorbed_records") or []) if isinstance(entry,dict) and entry.get("id")!=row.get("id")]
+    trail.append({
+        "id":row.get("id"),"title":clean(row.get("title"),160),
+        "url":row.get("official_campaign_page_url") or row.get("primary_official_source_url") or row.get("link"),
+        "reason":reason,"at":iso(now()),
+    })
+    target["absorbed_records"]=trail[-50:]
+
+
+def hold_sitemap_discoveries(data):
+    """Pages found only through a sitemap stay in Needs Review until an Admin decides.
+
+    Sitemaps also list old or undated pages (e.g. past Mobily Pay flash offers), so a
+    sitemap discovery must not raise Campaign or Merchant Offer KPIs on its own. The
+    automatic classification is kept as the suggested record type.
+    """
+    held=0
+    for item in data.get("items",[]):
+        if item.get("discovery_section")!="sitemap":continue
+        if item.get("review_approved") or item.get("review_decision"):continue
+        if item.get("content_type") in {"campaign","merchant_offer"}:
+            item["suggested_record_type"]=item["content_type"]
+            item["content_type"]="review"
+            held+=1
+        if item.get("content_type")=="review":
+            item["review_required"]=True
+            item["current_status"]="Needs Review"
+            item["review_reasons"]=list(dict.fromkeys((item.get("review_reasons") or [])+["new_official_item_from_sitemap"]))
+    return held
+
+
 def consolidate_duplicates(data):
     """Physically remove duplicate campaigns and merge official evidence into one record.
 
@@ -2477,17 +2656,32 @@ def consolidate_duplicates(data):
     next; near-title matching is intentionally strict and only within the same category.
     """
     items=data.get("items",[]);byid={i.get("id"):i for i in items};remove=set();redirect={}
-    # Explicit AI/heuristic link to an existing authoritative campaign.
+    downgraded=0
+    # Explicit duplicate link to an existing authoritative record. A row is physically
+    # removed only when it shares an official URL identity with the target. Anything
+    # else (stale links, similarity-only links) stays visible as an Admin suggestion.
     for row in items:
         if row.get("merged_into"):continue
         target_id=row.get("duplicate_candidate_id")
         target=byid.get(target_id)
-        if (
+        if not (
             target and row.get("id")!=target_id
             and target.get("competitor_id")==row.get("competitor_id")
             and target.get("content_type") in {"campaign","merchant_offer"}
-        ):
-            merge_into_campaign(target,row);remove.add(row.get("id"));redirect[row.get("id")]=target_id
+        ):continue
+        same_official_url=bool(campaign_evidence_identities(row)&campaign_evidence_identities(target))
+        strong_merchant=(
+            row.get("duplicate_match_method") in STRONG_MERCHANT_MATCHES
+            and target.get("content_type")=="merchant_offer"
+            and _page_language(row)!=_page_language(target)
+        )
+        if row.get("review_approved") or not (same_official_url or strong_merchant):
+            row.pop("duplicate_candidate_id",None)
+            row["suggested_campaign_id"]=row.get("suggested_campaign_id") or target_id
+            downgraded+=1
+            continue
+        merge_into_campaign(target,row);remove.add(row.get("id"));redirect[row.get("id")]=target_id
+        _record_absorbed(target,row,"same_official_url" if same_official_url else row.get("duplicate_match_method"))
 
     campaigns=[i for i in items if i.get("id") not in remove and i.get("content_type") in {"campaign","merchant_offer"} and not i.get("merged_into")]
     campaigns.sort(key=campaign_rank,reverse=True)
@@ -2522,6 +2716,7 @@ def consolidate_duplicates(data):
             for u in urls:by_url[(comp,record_type,u)]=row
             continue
         merge_into_campaign(target,row);remove.add(row.get("id"));redirect[row.get("id")]=target.get("id")
+        _record_absorbed(target,row,"consolidated_duplicate")
         for f in ["summary","snippet","start_date","end_date","published_at","mechanic","eligibility","terms_note","operation_type"]:
             if not target.get(f) and row.get(f):target[f]=row[f]
         if title_key and not generic_campaign_title(row.get("title")):by_title[(comp,record_type,title_key)]=target
@@ -2535,7 +2730,7 @@ def consolidate_duplicates(data):
             if cid in redirect:p["campaign_id"]=redirect[cid]
             sid=p.get("suggested_campaign_id")
             if sid in redirect:p["suggested_campaign_id"]=redirect[sid]
-    data["deduplication"]={"removed":len(remove),"at":iso(now())}
+    data["deduplication"]={"removed":len(remove),"downgraded_to_suggestion":downgraded,"at":iso(now())}
     return len(remove)
 
 
@@ -2567,6 +2762,7 @@ def consolidate_review_duplicates(data,config):
         for row in remaining:
             if row is keeper:continue
             merge_into_campaign(keeper,row)
+            _record_absorbed(keeper,row,"same_official_url_review")
             keeper["review_reasons"]=list(dict.fromkeys((keeper.get("review_reasons") or [])+(row.get("review_reasons") or [])))
             remove.add(row.get("id"));redirect[row.get("id")]=keeper.get("id")
     if remove:
@@ -2890,11 +3086,36 @@ def ai_summary(items,delta,state,config):
             return fallback
         result["market_window_days"]=MANAGEMENT_WINDOW_DAYS;result["generated_by"]=model;result["generated_at"]=iso(now());inp,out=usage_numbers(r);add_usage(state,"summary",model,inp,out,config);return result
     except Exception as exc:
-        print(f"[AI summary] {type(exc).__name__}: {exc}");return fallback
+        _ai_error("summary",exc);return fallback
+
+def verification_summary(data,current=None):
+    """Offer-page verification health, kept separate from discovery-source health."""
+    current=current or now()
+    rows=[s for s in data.get("source_status",[]) if s.get("source_type")=="campaign_detail"]
+    def age_hours(value):
+        moment=dt(value)
+        return (current-moment).total_seconds()/3600 if moment else None
+    summary={"total":len(rows),"last_check_ok":0,"last_check_failed":0,"never_succeeded":0,
+             "checked_within_24h":0,"stale_over_24h":0,"stale_over_7d":0,"by_competitor":{}}
+    for row in rows:
+        comp=summary["by_competitor"].setdefault(row.get("competitor_id") or "",{"total":0,"ok":0,"failed":0,"stale_over_24h":0})
+        comp["total"]+=1
+        if row.get("success"):summary["last_check_ok"]+=1;comp["ok"]+=1
+        else:summary["last_check_failed"]+=1;comp["failed"]+=1
+        if not row.get("last_success_at") and not row.get("success"):summary["never_succeeded"]+=1
+        age=age_hours(row.get("checked_at"))
+        if age is not None and age<=24:summary["checked_within_24h"]+=1
+        else:
+            summary["stale_over_24h"]+=1;comp["stale_over_24h"]+=1
+            if age is None or age>24*7:summary["stale_over_7d"]+=1
+    summary["computed_at"]=iso(current)
+    return summary
+
 
 def recompute_stats(data):
-    items=data.get("items",[]);current=now();campaigns=[i for i in items if i.get("content_type")=="campaign" and i.get("active") is not False];merchants=[i for i in items if i.get("content_type")=="merchant_offer" and i.get("active") is not False];social7=[i for i in items if i.get("source_type")=="social" and i.get("active") is not False and (dt(i.get("published_at")) or datetime.min.replace(tzinfo=timezone.utc))>=current-timedelta(days=7)];statuses=[s for s in data.get("source_status",[]) if s.get("source_type") in {"website","social"}]
-    data["stats"]={"active_campaigns":len(campaigns),"merchant_offers":len(merchants),"remittance_campaigns":sum(i.get("campaign_category")=="remittance" for i in campaigns),"expiring_30d":sum("Expiring" in (i.get("current_status") or "") for i in campaigns),"social_posts_7d":len(social7),"review_required":sum(i.get("active") is not False and i.get("review_required") for i in items),"healthy_sources":sum(bool(s.get("success")) for s in statuses),"failed_sources":sum(not s.get("success") for s in statuses),"total_sources":len(statuses)}
+    items=data.get("items",[]);current=now();campaigns=[i for i in items if i.get("content_type")=="campaign" and i.get("active") is not False];merchants=[i for i in items if i.get("content_type")=="merchant_offer" and i.get("active") is not False];social7=[i for i in items if i.get("source_type")=="social" and i.get("active") is not False and (dt(i.get("published_at")) or datetime.min.replace(tzinfo=timezone.utc))>=current-timedelta(days=7)];statuses=[s for s in data.get("source_status",[]) if s.get("source_type") in {"website","social","sitemap"}]
+    data["stats"]={"active_campaigns":len(campaigns),"merchant_offers":len(merchants),"remittance_campaigns":sum(i.get("campaign_category")=="remittance" for i in campaigns),"expiring_30d":sum("Expiring" in (i.get("current_status") or "") for i in campaigns),"social_posts_7d":len(social7),"review_required":sum(i.get("active") is not False and i.get("review_required") for i in items),"healthy_sources":sum(bool(s.get("success")) for s in statuses),"paused_sources":sum(bool(s.get("paused_reason")) for s in statuses),"failed_sources":sum(not s.get("success") and not s.get("paused_reason") for s in statuses),"total_sources":len(statuses)}
+    data["verification_summary"]=verification_summary(data,current)
 
 def refresh_fingerprint(row):
     raw="\x1f".join(clean(part,5000) for part in (
@@ -2946,7 +3167,7 @@ def main():
             "updated_by":preference.get("updated_by"),"request_id":preference.get("request_id"),
         }
     if not data.get("items"):print("No data items");return 0
-    initial_review_count=sum(item.get("active") is not False and item.get("review_required") for item in data.get("items",[]))
+    initial_review_count=sum(bool(item.get("active") is not False and item.get("review_required")) for item in data.get("items",[]))
     if target.casefold() not in {"", "all", "*"}:print(f"[TARGET] detail verification for {target}")
     print(f"[STAGE 1/5] Verify official detail pages · review queue={initial_review_count}",flush=True)
     repair_legacy_mobily_text(data)
@@ -2957,25 +3178,32 @@ def main():
     print("[STAGE 2/5] Classify and link official/social records",flush=True)
     apply_mobily_deterministic_classification(data)
     apply_verified_official_classification(data,config)
+    # Sitemap discoveries are held before any social linking can target them.
+    sitemap_held=hold_sitemap_discoveries(data)
     enforce_record_integrity(data,config)
     enrich_social(data,state,config,overrides)
     apply_mobily_deterministic_classification(data)
     apply_verified_official_classification(data,config)
+    sitemap_held+=hold_sitemap_discoveries(data)
     apply_persistent_item_overrides(data,overrides)
 
     print("[STAGE 3/5] Reconcile the full Needs Review backlog",flush=True)
     # Every run now reconciles the complete Needs Review backlog with all canonical
     # campaigns and merchant offers, instead of looking only at newly fetched rows.
+    sitemap_held+=hold_sitemap_discoveries(data)
     normalize_awareness_review_state(data)
     scan_summary=rescan_needs_review(data,config)
     normalize_winner_announcements(data)
     enforce_record_integrity(data,config)
+    scan_summary["sitemap_discoveries_held"]=sitemap_held
     scan_summary["counted_duplicates_removed"]=consolidate_duplicates(data)
     scan_summary["review_duplicates_removed"]=consolidate_review_duplicates(data,config)
 
     apply_manual_deletions(data,overrides)
     apply_mobily_deterministic_classification(data)
     apply_verified_official_classification(data,config)
+    # The classifiers above re-promote verified pages; sitemap discoveries stay held.
+    scan_summary["sitemap_discoveries_held"]+=hold_sitemap_discoveries(data)
     finalize_counted_statuses(data,overrides,config)
     recompute_social_analytics(data)
     ensure_campaign_start_dates(data)
@@ -2987,7 +3215,7 @@ def main():
     # automatic winner labels on campaign-mechanic posts are removed. Keep this
     # immediately before review_after so the persisted scan totals match the data.
     normalize_winner_announcements(data)
-    scan_summary["review_after"]=sum(item.get("active") is not False and item.get("review_required") for item in data.get("items",[]))
+    scan_summary["review_after"]=sum(bool(item.get("active") is not False and item.get("review_required")) for item in data.get("items",[]))
     # Stage 2 can legitimately surface previously unflagged social posts as Potential Campaigns
     # or Potential Merchant Offers. Measure the cleanup against the queue that the full scan
     # actually received, while retaining the workflow-entry count for an honest net comparison.
@@ -3007,7 +3235,7 @@ def main():
     snapshot_at=iso(now())
     state.update(summary_snapshot=snap,summary_snapshot_at=snapshot_at,ai_summary=summary,authoritative_delta=delta,schema_version=5,updated_at=snapshot_at)
     print("[STAGE 5/5] Save generated data",flush=True)
-    data.update(schema_version=5,ai_summary=summary,authoritative_delta=delta,ai_usage=state.get("ai_usage",{}));recompute_stats(data);finalize_refresh_metadata(data)
+    data.update(schema_version=5,ai_summary=summary,authoritative_delta=delta,ai_usage=state.get("ai_usage",{}),ai_health=ai_health(config));recompute_stats(data);finalize_refresh_metadata(data)
     data["items"].sort(key=lambda i:(i.get("active") is not False,i.get("review_priority",0),dt(i.get("published_at")) or dt(i.get("last_changed")) or datetime.min.replace(tzinfo=timezone.utc)),reverse=True)
     save(DATA_PATH,data);save(STATE_PATH,state)
     if repaired_saved_merges:save(OVERRIDES_PATH,overrides)

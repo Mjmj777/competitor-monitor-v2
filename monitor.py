@@ -23,6 +23,8 @@ from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit, un
 
 import requests
 from bs4 import BeautifulSoup
+
+import robots_policy
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
@@ -369,8 +371,46 @@ def mobily_card_title(anchor: Any, link: str) -> tuple[str, Any]:
     suffix = clean(match.group(1) if match else digest(link, length=8), 40)
     return f"Mobily Pay offer {suffix}", anchor.parent or anchor
 
+def pagination_link(link: str) -> bool:
+    """`/offers?page=2` style links page through the listing; they are not offers."""
+    try:
+        parts = urlsplit(link)
+    except Exception:
+        return False
+    params = {k.casefold() for k, _ in parse_qsl(parts.query, keep_blank_values=True)}
+    if not params or not params <= {"page", "p", "offset", "category", "filter", "lang"}:
+        return False
+    return bool(re.search(r"/(?:offers?|campaigns?|all-offers)/?$", parts.path, re.I))
+
+
 def direct_detail(link: str, source: dict[str, Any]) -> bool:
+    if pagination_link(link):
+        return False
     return any(re.search(pattern, link, re.I) for pattern in source.get("detail_link_patterns", []))
+
+
+def card_container(anchor: Any, link: str, source: dict[str, Any], max_depth: int = 8) -> Any:
+    """Return the largest ancestor of `anchor` that belongs to this offer only.
+
+    Listing grids nest every card inside shared wrapper divs. Taking "the first parent
+    div" can return the whole grid, so one card inherits every other card's text and the
+    first date on the page (STC Bank: every offer got "Valid until 3 Dec 2026"). Walk up
+    while the ancestor links to no other offer detail page, and stop just before it does.
+    """
+    best = anchor
+    for depth, candidate in enumerate(anchor.parents):
+        if depth >= max_depth or getattr(candidate, "name", None) in {None, "body", "html", "[document]", "main"}:
+            break
+        shared = False
+        for other_anchor in candidate.find_all("a", href=True):
+            other = canonical(source["url"], other_anchor.get("href", ""))
+            if other and other != link and direct_detail(other, source):
+                shared = True
+                break
+        if shared:
+            break
+        best = candidate
+    return best
 
 
 def media_from_node(node: Any, base: str) -> dict[str, str] | None:
@@ -462,15 +502,26 @@ def title_from_detail_url(link: str | None) -> str:
         return ""
 
 
-def meaningful_barq_title(anchor: Any, link: str) -> tuple[str, Any]:
+def meaningful_barq_title(anchor: Any, link: str, source: dict[str, Any] | None = None) -> tuple[str, Any]:
     """Find the actual barq offer-card title instead of the generic `اعرف المزيد` CTA.
 
     barq's CTA can sit inside nested wrapper divs, so the first parent div is often too
     shallow. Walk up the card, prefer headings / early text nodes, then fall back to the
     detail URL slug.
     """
-    ancestors = [a for a in list(anchor.parents)[:9] if getattr(a, "name", None) in {"article", "li", "div", "section"}]
-    best_parent = ancestors[0] if ancestors else anchor
+    # The anchor is often the whole card (barq wraps image, heading and CTA in <a>), so
+    # look inside it first and then only in ancestors that belong to this offer alone.
+    # Searching shared grid wrappers gave every card the first card's heading.
+    card = card_container(anchor, link, source) if source else anchor
+    ancestors = [anchor]
+    for candidate in anchor.parents:
+        if candidate is card or len(ancestors) >= 9:
+            if candidate is card and candidate is not anchor:
+                ancestors.append(candidate)
+            break
+        if getattr(candidate, "name", None) in {"article", "li", "div", "section"}:
+            ancestors.append(candidate)
+    best_parent = card
 
     # 1) A real heading anywhere in the nearest card ancestor is the strongest signal.
     for anc in ancestors:
@@ -966,13 +1017,9 @@ def extract_website_candidates(markup: str, competitor: dict[str, Any], source: 
                 continue
             title, parent = mobily_card_title(anchor, link)
         elif parser_name == "barq":
-            title, parent = meaningful_barq_title(anchor, link)
+            title, parent = meaningful_barq_title(anchor, link, source)
         else:
-            parent = anchor
-            for candidate in list(anchor.parents)[:5]:
-                if candidate.name in {"article", "li", "div", "section"}:
-                    parent = candidate
-                    break
+            parent = card_container(anchor, link, source)
 
             raw_candidates = [anchor.get("aria-label"), anchor.get("title")]
             heading = anchor.find(["h1","h2","h3","h4","h5","h6"]) or (parent.find(["h1","h2","h3","h4","h5","h6"]) if parent else None)
@@ -1083,6 +1130,153 @@ def single_page_candidate(markup: str, competitor: dict[str, Any], source: dict[
     }]
 
 
+SITEMAP_PLACEHOLDER_TITLE = "New campaign pending source analysis"
+
+
+def offer_slug(url: str | None) -> str:
+    """Language/path-independent offer key: last path segment without extension."""
+    if not url:
+        return ""
+    try:
+        path = urlsplit(str(url)).path.rstrip("/")
+    except Exception:
+        return ""
+    slug = path.rsplit("/", 1)[-1].casefold()
+    return re.sub(r"\.(?:html?|aspx|php)$", "", slug)
+
+
+def fetch_sitemap_urls(http: requests.Session, sitemap_url: str, timeout: int, max_children: int = 120) -> list[tuple[str, str | None]]:
+    """Return (loc, lastmod) pairs from a sitemap or a one-level sitemap index."""
+    def parse(xml_text: str) -> tuple[list[tuple[str, str | None]], list[str]]:
+        try:
+            root = ET.fromstring(xml_text.encode("utf-8") if isinstance(xml_text, str) else xml_text)
+        except ET.ParseError:
+            return [], []
+        urls: list[tuple[str, str | None]] = []
+        children: list[str] = []
+        for node in root:
+            tag = local(node.tag)
+            loc = next((clean(c.text) for c in node if local(c.tag) == "loc"), "")
+            lastmod = next((clean(c.text) for c in node if local(c.tag) == "lastmod"), None) or None
+            if not loc:
+                continue
+            loc = html_lib.unescape(loc)
+            if tag == "sitemap":
+                children.append(loc)
+            elif tag == "url":
+                urls.append((loc, lastmod))
+        return urls, children
+
+    response = http.get(sitemap_url, timeout=timeout)
+    response.raise_for_status()
+    urls, children = parse(response.text)
+    for child in children[:max_children]:
+        allowed, _reason = robots_policy.check(child)
+        if not allowed:
+            continue
+        try:
+            child_response = http.get(child, timeout=timeout)
+            child_response.raise_for_status()
+            child_urls, _ = parse(child_response.text)
+            urls.extend(child_urls)
+        except Exception:
+            continue
+    return urls
+
+
+def sitemap_candidates(competitor: dict[str, Any], source: dict[str, Any], config: dict[str, Any], entries: list[list[Any]], known_slugs: set[str], checked: str) -> list[dict[str, Any]]:
+    """Turn recently modified sitemap URLs that are not known yet into review candidates.
+
+    Sitemaps list historical pages too, so only pages modified within
+    `sitemap_recent_days` are considered, and only when no known record (listing,
+    state or inventory) already has the same offer slug. Titles and dates come later
+    from the official detail page; nothing is invented here.
+    """
+    include = [re.compile(p, re.I) for p in source.get("sitemap_include_patterns", [])]
+    exclude = [re.compile(p, re.I) for p in source.get("sitemap_exclude_patterns", [])]
+    recent_days = int(source.get("sitemap_recent_days", config["settings"].get("sitemap_recent_days", 45)))
+    max_new = int(source.get("sitemap_max_new_per_run", config["settings"].get("sitemap_max_new_per_run", 15)))
+    cutoff = (parse_iso(checked) or now_utc()) - timedelta(days=recent_days)
+    key = f"sitemap:{competitor['id']}:{source['id']}"
+    prefer_en = "/en/" in source["url"]
+    chosen: dict[str, tuple[str, str]] = {}
+    for loc, lastmod in entries:
+        if not loc or not include or not any(p.search(loc) for p in include):
+            continue
+        if any(p.search(loc) for p in exclude):
+            continue
+        modified = parse_iso(lastmod) if lastmod else None
+        if not modified or modified < cutoff:
+            continue
+        slug = offer_slug(loc)
+        if not slug or slug in known_slugs:
+            continue
+        current = chosen.get(slug)
+        is_en = "/en/" in loc
+        if current is None or (prefer_en and is_en and "/en/" not in current[0]):
+            chosen[slug] = (loc, lastmod)
+    rows = []
+    for slug, (loc, lastmod) in sorted(chosen.items(), key=lambda kv: kv[1][1] or "", reverse=True)[:max_new]:
+        if not robots_policy.check(loc)[0]:
+            continue
+        rows.append({
+            "id": f"detected:{competitor['id']}:{digest(loc)}", "competitor_id": competitor["id"], "source_key": key,
+            "source_type": "website", "platform": "website", "content_type": "review", "suggested_record_type": None,
+            "campaign_category": "other", "primary_category": "other", "categories": ["other"],
+            "title": SITEMAP_PLACEHOLDER_TITLE, "snippet": "", "link": loc, "official_campaign_page_url": loc,
+            "primary_official_source_url": loc, "social_links": {}, "social_link_count": 0, "published_at": None,
+            "start_date": None, "end_date": None, "date_evidence": {}, "current_status": "Needs Review", "active": True,
+            "direct_link": True, "verified": True, "official_discovery": True, "discovery_section": "sitemap",
+            "sitemap_lastmod": lastmod, "review_required": True, "review_reasons": ["new_official_item_from_sitemap"],
+            "confidence": "medium", "mechanic_tags": [], "theme_tags": [],
+            "detail_timeout_seconds": int(source.get("detail_timeout_seconds", source.get("request_timeout_seconds", config["settings"].get("request_timeout_seconds", 18)))),
+            "media": None,
+        })
+    return rows
+
+
+def sitemap_discovery(http: requests.Session, competitor: dict[str, Any], source: dict[str, Any], config: dict[str, Any], checked: str, cache: dict[str, Any], known_slugs: set[str]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    key = f"sitemap:{competitor['id']}:{source['id']}"
+    sitemap_urls = source.get("sitemap_urls") or []
+    status = {"source_key": key, "competitor_id": competitor["id"], "source_type": "sitemap", "platform": "website",
+              "url": sitemap_urls[0] if sitemap_urls else source["url"], "checked_at": checked, "success": False,
+              "item_count": 0, "error": None, "fetch_mode": "requests"}
+    entry = cache.get(key) or {}
+    interval = float(source.get("sitemap_interval_hours", config["settings"].get("sitemap_interval_hours", 12)))
+    last = parse_iso(entry.get("fetched_at"))
+    now_dt = parse_iso(checked) or now_utc()
+    due = not last or (now_dt - last) >= timedelta(hours=interval) or entry.get("sitemaps") != sitemap_urls
+    timeout = int(source.get("request_timeout_seconds", config["settings"].get("request_timeout_seconds", 18)))
+    if due:
+        collected: list[tuple[str, str | None]] = []
+        errors = []
+        for sitemap_url in sitemap_urls:
+            allowed, reason = robots_policy.check(sitemap_url)
+            if not allowed:
+                errors.append(robots_policy.describe(reason))
+                status["paused_reason"] = reason
+                continue
+            try:
+                collected.extend(fetch_sitemap_urls(http, sitemap_url, timeout))
+            except Exception as exc:
+                errors.append(clean(f"{type(exc).__name__}: {exc}", 300))
+        if collected:
+            entry = {"fetched_at": checked, "sitemaps": sitemap_urls, "entries": [[loc, mod] for loc, mod in collected]}
+            cache[key] = entry
+            status["fetch_mode"] = "requests"
+        else:
+            status["error"] = "; ".join(errors) or "Sitemap returned no URLs"
+    else:
+        status["fetch_mode"] = "cached"
+    entries = entry.get("entries") or []
+    rows = sitemap_candidates(competitor, source, config, entries, known_slugs, checked) if entries else []
+    status["success"] = bool(entries) and not (due and status.get("error"))
+    status["item_count"] = len(rows)
+    status["sitemap_url_count"] = len(entries)
+    status["sitemap_fetched_at"] = entry.get("fetched_at")
+    return rows, status
+
+
 def website_items(http: requests.Session, competitor: dict[str, Any], source: dict[str, Any], config: dict[str, Any], checked: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     key = f"website:{competitor['id']}:{source['id']}"
     status = {"source_key": key, "competitor_id": competitor["id"], "source_type": "website", "platform": "website", "url": source["url"], "checked_at": checked, "success": False, "item_count": 0, "error": None, "skipped_general_links": 0, "fetch_mode": "requests"}
@@ -1090,6 +1284,10 @@ def website_items(http: requests.Session, competitor: dict[str, Any], source: di
     # the other sources.  A per-source timeout prevents one global value from either
     # starving those catalogues or making every source unnecessarily slow.
     timeout = int(source.get("request_timeout_seconds", config["settings"].get("request_timeout_seconds", 18)))
+    allowed, policy_reason = robots_policy.check(source["url"])
+    if not allowed:
+        status.update(error=robots_policy.describe(policy_reason), paused_reason=policy_reason, fetch_mode="skipped")
+        return [], status
     if source.get("discovery_mode") == "modal" and (source.get("parser") or competitor.get("id")) == "tiqmo":
         return tiqmo_modal_items(competitor, source, config, checked)
     markup = ""
@@ -1100,6 +1298,7 @@ def website_items(http: requests.Session, competitor: dict[str, Any], source: di
         markup = response_text(response)
     except Exception as exc:
         request_error = clean(f"{type(exc).__name__}: {exc}", 500)
+    markup_for_diagnostics = markup
 
     items: list[dict[str, Any]] = []
     skipped = 0
@@ -1117,6 +1316,7 @@ def website_items(http: requests.Session, competitor: dict[str, Any], source: di
                 source["url"],
                 int(source.get("browser_timeout_seconds", config["settings"].get("browser_timeout_seconds", 25))),
             )
+            markup_for_diagnostics = rendered
             if source.get("discovery_mode") == "single_page":
                 browser_items, browser_skipped = single_page_candidate(rendered, competitor, source, key), 0
             else:
@@ -1140,6 +1340,21 @@ def website_items(http: requests.Session, competitor: dict[str, Any], source: di
         status["success"] = bool(markup) and request_error is None
     status["item_count"] = len(items)
     status["error"] = None if status["success"] else request_error
+    # A listing page that yields zero offers is not healthy: it usually means a bot
+    # challenge, a layout change or an empty render (barq returned "0 items" as OK for
+    # weeks). Report it as a failure with the page title as a clue; reconcile_live keeps
+    # last-known-good records because only sources with items age records out.
+    if status["success"] and not items and source.get("discovery_mode") != "single_page":
+        page_title = ""
+        try:
+            title_node = BeautifulSoup(markup_for_diagnostics or "", "html.parser").find("title")
+            page_title = clean(title_node.get_text(" ", strip=True) if title_node else "", 160)
+        except Exception:
+            page_title = ""
+        status["success"] = False
+        status["zero_items"] = True
+        status["diagnostic_page_title"] = page_title
+        status["error"] = clean(f"Listing returned 0 offers (possible bot challenge, layout change or empty render); last-known-good records kept. Page title: {page_title or 'n/a'}", 500)
     return items, status
 
 def local(tag: str) -> str:
@@ -1331,9 +1546,11 @@ def stale_no_end_note(value: Any) -> bool:
 def apply_override(item: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     allowed = {"title", "snippet", "summary", "content_type", "suggested_record_type", "campaign_category", "primary_category", "categories", "current_status", "active", "published_at", "start_date", "end_date", "official_campaign_page_url", "primary_official_source_url", "official_evidence_url", "link", "social_links", "review_required", "review_reasons", "mechanic_tags", "theme_tags", "operation_type", "mechanic", "eligibility", "terms_note", "campaign_id", "linked_campaign_id", "suggested_campaign_id", "record_role", "review_decision", "review_approved", "reviewed_by", "reviewed_at", "review_request_id", "merged_into", "merge_previous_active", "merge_previous_status", "merge_origin_campaign_id", "evidence_ids", "deleted", "deleted_at", "deleted_title", "deleted_competitor_id", "deleted_url"}
     result = dict(item)
+    applied = False
     for key, value in override.items():
         if key in allowed:
             result[key] = value
+            applied = True
     if "campaign_category" in result:
         result["primary_category"] = result["campaign_category"]
         result["categories"] = [result["campaign_category"]]
@@ -1347,7 +1564,13 @@ def apply_override(item: dict[str, Any], override: dict[str, Any]) -> dict[str, 
         result["active"] = active
         if result.get("end_date") and stale_no_end_note(result.get("terms_note")):
             result["terms_note"] = ""
-    result["manual_override"] = True
+    # Only rows that actually carry an Admin override are manual. Flagging every row
+    # (as before) made "skip manual rows" logic skip everything, e.g. promotional social
+    # posts never re-entered review and dedup ranking treated all rows as Admin-edited.
+    if applied:
+        result["manual_override"] = True
+    else:
+        result.pop("manual_override", None)
     return result
 
 
@@ -1787,8 +2010,31 @@ def run(config: dict[str, Any], competitor_id: str = "all", request_id: str = ""
             print(f"[{'OK' if status['success'] else 'FAILED'}] {status['source_key']}: {status['item_count']} items")
             if status.get("error"):
                 print(f"    {status['error']}")
-    statuses.sort(key=lambda row: row["source_key"])
     state = load_json(STATE_PATH, {"schema_version": 4, "items": {}})
+
+    # Official sitemaps: discovery of offer pages that the listing page does not show
+    # (e.g. Mobily Pay flash offers). Runs after the listings so that every offer the
+    # listing, the state or the inventory already knows is excluded by slug.
+    sitemap_cache = state.setdefault("sitemap_cache", {})
+    known_by_competitor: dict[str, set[str]] = {}
+    for row in list(collected) + list((state.get("items") or {}).values()) + list(inventory):
+        for field in ("link", "official_campaign_page_url", "primary_official_source_url"):
+            slug = offer_slug(row.get(field))
+            if slug:
+                known_by_competitor.setdefault(row.get("competitor_id") or "", set()).add(slug)
+    for competitor in config["competitors"]:
+        if competitor["id"] not in selected_competitors:
+            continue
+        for source in competitor.get("website_sources", []):
+            if not source.get("sitemap_urls"):
+                continue
+            rows, status = sitemap_discovery(session(), competitor, source, config, checked, sitemap_cache, known_by_competitor.get(competitor["id"], set()))
+            collected.extend(rows); statuses.append(status)
+            print(f"[{'OK' if status['success'] else 'FAILED'}] {status['source_key']}: {status['item_count']} new of {status.get('sitemap_url_count', 0)} sitemap URLs ({status.get('fetch_mode')})")
+            if status.get("error"):
+                print(f"    {status['error']}")
+
+    statuses.sort(key=lambda row: row["source_key"])
     live = reconcile_live(state, collected, statuses, now, config)
     inventory, live = match_inventory(inventory, live, config)
     items = inventory + live
