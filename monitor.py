@@ -2212,6 +2212,13 @@ def run(config: dict[str, Any], competitor_id: str = "all", request_id: str = ""
     repair_campaign_references(items)
     items.sort(key=lambda row: (row.get("active") is not False, parse_iso(row.get("published_at")) or parse_iso(row.get("last_changed")) or datetime.min.replace(tzinfo=timezone.utc)), reverse=True)
     previous = load_json(DATA_PATH, {})
+    if partial_run and previous.get("items"):
+        # A single-competitor refresh only re-collects (and enhance.py only re-enriches)
+        # the selected competitor. Every other competitor keeps its last enriched records
+        # exactly as published; rebuilding them from raw state dropped end dates,
+        # categories and verification for all other competitors (2026-12-02).
+        kept_previous = [row for row in previous["items"] if row.get("competitor_id") not in selected_competitors]
+        items = [row for row in items if row.get("competitor_id") in selected_competitors] + kept_previous
     statuses = source_history(statuses, previous, checked, selected_competitors if partial_run else None)
     request_id = clean(request_id, 120) or digest("refresh", competitor_id, checked, length=24)
     refresh_summary = build_refresh_summary(previous, items, statuses, competitor_id, request_id, checked)
