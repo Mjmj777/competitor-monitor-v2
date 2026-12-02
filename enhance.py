@@ -2268,6 +2268,49 @@ _PRIZE_TOKENS={"iphone":r"iphone|آيفون|ايفون","gold":r"\bgold\b|ذهب
 _TOPICS={"transfer":r"international\s+transfer|transfer\s+(?:sar|internationally)|send\s+(?:sar|money)|حوال|تحويل\s+دولي|حوّل|حول\s+\d",
          "topup":r"top[\s-]*up|recharge|mobile\s+top|اشحن|شحن\s+رصيد|رصيد\s+جوال","card_spend":r"\bcard\b|purchases?|spend|بطاق|مشتريات|تسوق",
          "travel":r"\btravel\b|سفر|سافر","bills":r"\bsadad\b|bills?\b|سداد|فواتير","esim":r"e-?sim|شريح","game":r"\bgame\b|play|لعب|العب|نقاط|points"}
+def _norm_tag(value):
+    return str(value).casefold().translate(str.maketrans({"أ":"ا","إ":"ا","آ":"ا","ة":"ه","ى":"ي","ـ":None})).strip("_?؟!.")
+
+
+_BRAND_TAGS_NORM={_norm_tag(t) for t in _BRAND_HASHTAGS}|{"الانماء_باي","الانماء","alinma","stc_bank","stcbank","mobily","موبايلي","يور_باي","يورباي","تيكمو"}
+# Distinctive campaign words in both languages, for matching a thread to an official record.
+_NAME_TOKENS={"marathon":("marathon","ماراثون","مارثون"),"india":("india","الهند"),"pakistan":("pakistan","باكستان"),
+              "egypt":("egypt","مصر"),"yemen":("yemen","اليمن"),"philippines":("philippines","الفلبين","pilipinas"),
+              "nepal":("nepal","نيبال"),"bangladesh":("bangladesh","بنغلاديش"),"musaned":("musaned","مساند"),
+              "sadad":("sadad","سداد"),"house":("house","بيت","منزل"),"scratch":("scratch","اكشط","كشط"),
+              "streak":("streak","ستريك"),"newcastle":("newcastle","نيوكاسل"),"miles":("miles","أميال","اميال"),
+              "grocery":("grocery","groceries","مقاضي","بقالة"),"signature":("signature","سيجنتشر"),"platinum":("platinum","بلاتين")}
+
+
+def _name_tokens(text):
+    text=str(text or "").casefold()
+    return {key for key,words in _NAME_TOKENS.items() if any(w in text for w in words)}
+
+
+def _thread_official_match(thread_text,thread_corridors,union,comp,candidates):
+    """Match a thread to one active official campaign by name tokens, corridor and mechanic."""
+    tokens=_name_tokens(thread_text)
+    scored=[]
+    for target in candidates:
+        if target.get("content_type")!="campaign":continue
+        target_text=" ".join(str(target.get(f) or "") for f in ("title","summary","snippet","mechanic","eligibility"))
+        target_tokens=_name_tokens(target_text)
+        target_corridors={str(c).casefold() for c in (target.get("corridors") or corridors(target_text))}
+        target_mech=_semantic_campaign_tags(target)&_CAMPAIGN_MECHANICS
+        score=0.0
+        named=tokens&target_tokens
+        if named:score+=0.5+0.1*(len(named)-1)
+        if thread_corridors and target_corridors:
+            if not (thread_corridors&target_corridors):continue
+            score+=0.3
+        if union["mechanics"]&target_mech:score+=0.2
+        if score>=0.6:scored.append((score,target))
+    if not scored:return None
+    scored.sort(key=lambda row:row[0],reverse=True)
+    if len(scored)>1 and scored[0][0]-scored[1][0]<0.15:return None
+    return scored[0][1]
+
+
 _AR_MILLIONS={"مليونين":"2000000","مليونان":"2000000","مليون":"1000000"}
 
 
@@ -2277,7 +2320,7 @@ def _social_text(item):
 
 def _social_signature(post):
     text=_social_text(post)
-    hashtags={h.casefold() for h in re.findall(r"#([\w؀-ۿ]{3,40})",text)}-_BRAND_HASHTAGS
+    hashtags={_norm_tag(h) for h in re.findall(r"#([\w؀-ۿ]{3,40})",text)}-_BRAND_TAGS_NORM
     amounts=set()
     for m in re.finditer(r"(\d{1,3}(?:\.\d+)?)\s*%",text):amounts.add(f"pct:{m.group(1)}")
     for m in re.finditer(r"(?:sar\s*)?(\d[\d,]*(?:\.\d+)?)\s*(m|k|million|ألف|الف)?\s*(?:sar|ريال)?",text):
@@ -2297,11 +2340,20 @@ def _social_signature(post):
     return {"hashtags":hashtags,"amounts":amounts,"prizes":prizes,"topics":topics,"mechanics":mechanics,"caption":caption}
 
 
+_WINNER_STORY=re.compile(r"\b(?:he|she|they)(?:'d|\s+had)?\s+won\b|\bwon\s+(?:a|an|the)\b|\bour\s+(?:latest\s+)?winners?\b|congratulations?\s+to|"
+                         r"مبروك\s+لل?فائز|ألف\s+مبرو+ك|الف\s+مبرو+ك|فاز\s+ب|فازت\s+ب|من\s+نصيب|فرحة\s+\S+\s+بالفوز",re.I)
+
+
+def _is_winner_post(post):
+    return is_winner_announcement(post) or bool(_WINNER_STORY.search(_social_text(post)))
+
+
 _CAMPAIGN_MECHANICS={"prize_draw","cashback","fee_waiver","reward","spend_reward","referral"}
 _MERCHANT_SIGNAL=re.compile(r"\bpromo\s*code\b|\bcode\b|كود|الكود|باستخدام\s+بطاق|ادفع(?:ي)?\s+ببطاق|using\s+(?:our|your)\s+(?:\w+\s+)?cards?|pay\s+with\s+(?:our|your)\s+(?:\w+\s+)?cards?|"
                            r"\boff\s+(?:your\s+)?[a-z][\w&'’ -]{1,40}\s+(?:orders?|purchases?|bookings?)\b|discount\s+(?:at|with|from)\s|خصم\s*(?:\d+\s*%\s*)?(?:إضافي\s+)?(?:مع|من|لدى)\s|من\s+(?:متجر|مطعم)",re.I)
 _NOT_A_CAMPAIGN=re.compile(r"تمويل|\bfinanc|\bloan\b|بالخطأ|بالغلط|by\s+mistake|stand\s+with|نقف\s+مع|تعزي|condolence",re.I)
-_PRIZE_WORDS=re.compile(r"\bwin\b|winners?|prizes?|\bdraw\b|giveaway|chance\s+to|اربح|فوز|فائز|جائز|سحب|بنسحب",re.I)
+# "سحب" alone also means "withdraw" (money); only draw phrases count.
+_PRIZE_WORDS=re.compile(r"\bwin\b|winners?|prizes?|\bdraw\b|giveaway|chance\s+to|اربح|فوز|فائز|جائز|السحب\s+على|سحب\s+على|بنسحب|ادخل\s+السحب|سحوبات|السحب\s+الأسبوعي|السحب\s+الشهري",re.I)
 
 
 def _social_campaign_candidate(post):
@@ -2311,16 +2363,20 @@ def _social_campaign_candidate(post):
     and winner announcements are not campaigns of their own.
     """
     if post.get("source_type")!="social" or post.get("deleted") or post.get("review_decision"):return False
-    if is_winner_announcement(post):return False
+    if _is_winner_post(post):return False
     text=_social_text(post)
     sig=_social_signature(post)
-    prize=bool(_PRIZE_WORDS.search(text)) or bool(sig["prizes"])
+    prize_words=bool(_PRIZE_WORDS.search(text))
+    # A device or prize item only signals a giveaway next to prize wording (an "iPhone" in a
+    # device-compatibility ad is not a prize); the named Marathon is a campaign by itself.
+    prize=prize_words or "marathon" in sig["prizes"]
     mechanics=sig["mechanics"]&_CAMPAIGN_MECHANICS
+    if not prize_words:mechanics=mechanics-{"prize_draw"}
     if not (mechanics or prize):return False
     if _NOT_A_CAMPAIGN.search(text) and not prize:return False
     if _MERCHANT_SIGNAL.search(text) and not prize:return False
     if re.match(r"\s*(?:rt\s+by\s+@|retweet)",text):return False   # reposted user content
-    concrete=bool(prize or sig["amounts"] or sig["topics"] or post.get("corridors"))
+    concrete=bool(prize or sig["amounts"] or post.get("corridors"))     # product how-tos and ads name no value
     return concrete and bool(_OWN_PRODUCT.search(text) or prize)
 
 
@@ -2328,6 +2384,8 @@ def _same_promotion(a,b):
     sa,sb=a["sig"],b["sig"]
     gap=abs((a["at"]-b["at"]).days)
     if gap>SOCIAL_CAMPAIGN_LINK_DAYS:return False
+    ca0,cb0=set(a["post"].get("corridors") or []),set(b["post"].get("corridors") or [])
+    if ca0 and cb0 and not (ca0&cb0):return False                      # India and Yemen offers are different promotions
     if sa["hashtags"]&sb["hashtags"]:return True
     if sa["caption"] and len(sa["caption"])>=20 and sa["caption"]==sb["caption"]:return True
     shared_mech=sa["mechanics"]&sb["mechanics"]&_CAMPAIGN_MECHANICS
@@ -2393,6 +2451,23 @@ def capture_social_campaigns(data,config):
         candidate=_social_campaign_candidate(post)
         if not candidate and not (linked and str(linked.get("id","")).startswith("social-campaign:")):continue
         nodes.append({"post":post,"at":at,"sig":_social_signature(post),"linked":linked})
+    # Slogan hashtags (e.g. #محفظتك_اليومية on most Alinma Pay posts) are brand tags, not
+    # campaign names: drop tags used on many of a competitor's posts or for > 75 days.
+    tag_posts=defaultdict(Counter);tag_dates=defaultdict(list);post_totals=Counter()
+    for post in items:
+        if post.get("source_type")!="social":continue
+        at=dt(post.get("published_at"))
+        if not at or at<cutoff:continue
+        comp=post.get("competitor_id");post_totals[comp]+=1
+        for tag in _social_signature(post)["hashtags"]:
+            tag_posts[comp][tag]+=1;tag_dates[(comp,tag)].append(at)
+    slogan=defaultdict(set)
+    for comp,counter in tag_posts.items():
+        for tag,count in counter.items():
+            dates=tag_dates[(comp,tag)]
+            if len(tag)<5 or count>=max(8,0.12*post_totals[comp]) or (max(dates)-min(dates)).days>75:slogan[comp].add(tag)
+    for node in nodes:
+        node["sig"]["hashtags"]-=slogan[node["post"].get("competitor_id")]
     # Union-find per competitor.
     parent=list(range(len(nodes)))
     def find(x):
@@ -2431,6 +2506,10 @@ def capture_social_campaigns(data,config):
                 if identity and (comp,identity) in url_index:target=url_index[(comp,identity)];break
             if target:break
         if not target:
+            thread_text=" ".join(f"{p.get('title','')} {p.get('snippet','')}" for p in posts)
+            thread_corridors={str(c).casefold() for p in posts for c in (p.get("corridors") or [])} or {str(c).casefold() for c in corridors(thread_text)}
+            target=_thread_official_match(thread_text,thread_corridors,union,comp,[c for c in official if c.get("competitor_id")==comp and c.get("active") is not False])
+        if not target:
             # Attach to an existing official record only when most posts of the thread
             # point to it (earlier link or strong match); a couple of posts matching a
             # broader campaign must not absorb a different promotion.
@@ -2445,6 +2524,24 @@ def capture_social_campaigns(data,config):
             if votes:
                 best,count=votes.most_common(1)[0]
                 if count>=max(2,0.6*len(posts)):target=byid.get(best)
+        if not target:
+            # The whole thread compared with the competitor's official campaigns (corridor,
+            # values, mechanics, product and title), independent of earlier post links.
+            thread_item={"competitor_id":comp,"source_type":"social","title":" ".join(clean(p.get("title"),300) for p in posts[:6]),
+                         "snippet":" ".join(clean(p.get("snippet"),600) for p in posts[:6]),
+                         "corridors":sorted({c for p in posts for c in (p.get("corridors") or [])}),
+                         "published_at":iso(start),"campaign_category":_thread_category(union)}
+            candidates=[c for c in official if c.get("competitor_id")==comp and c.get("active") is not False]
+            match,method=campaign_record_match(thread_item,candidates)
+            if match and method=="campaign_semantic_strong":target=byid.get(match)
+            if not target:
+                strong=Counter()
+                for post in posts:
+                    match,method=campaign_record_match(post,candidates)
+                    if match and method in {"campaign_exact_evidence","campaign_semantic_strong"}:strong[match]+=1
+                if strong:
+                    best,count=strong.most_common(1)[0]
+                    if count>=max(2,0.5*len(posts)):target=byid.get(best)
         if target:
             summary["linked_to_official"]+=1
             for post in posts:
@@ -2497,7 +2594,7 @@ def capture_social_campaigns(data,config):
     # Winner announcements become evidence for the thread they belong to.
     social_records=[r for r in created]
     for post in items:
-        if post.get("source_type")!="social" or post.get("campaign_id") or post.get("review_decision") or not is_winner_announcement(post):continue
+        if post.get("source_type")!="social" or post.get("campaign_id") or post.get("review_decision") or not _is_winner_post(post):continue
         at=dt(post.get("published_at"))
         if not at or at<cutoff:continue
         sig=_social_signature(post)
@@ -2508,6 +2605,13 @@ def capture_social_campaigns(data,config):
             if not started or at<started-timedelta(days=1) or at>(dt(record.get("last_social_post_at")) or started)+timedelta(days=45):continue
             shared=bool(sig["hashtags"]&set(record.get("campaign_hashtags") or [])) or bool(sig["prizes"]&set(record.get("prize_tokens") or []))
             if shared:best=record;break
+        if not best:
+            text=f"{post.get('title','')} {post.get('snippet','')}"
+            prize_campaigns=[c for c in official if c.get("competitor_id")==post.get("competitor_id") and c.get("active") is not False
+                             and ("prize_draw" in _semantic_campaign_tags(c) or _PRIZE_WORDS.search(" ".join(str(c.get(f) or "") for f in ("title","summary","mechanic"))))]
+            best=_thread_official_match(text,{str(c).casefold() for c in (post.get("corridors") or [])},{"mechanics":sig["mechanics"]|{"prize_draw"}},post.get("competitor_id"),prize_campaigns)
+            if not best and len(prize_campaigns)==1 and sig["topics"]&{"transfer"} and "remittance" in (_semantic_campaign_tags(prize_campaigns[0])):
+                best=prize_campaigns[0]
         if best:
             _link_social_post(post,best,"winner_announcement_thread");post["post_role"]="winner_announcement";summary["winner_posts_linked"]+=1
     data["social_campaign_capture"]={**summary,"at":iso(current)}
