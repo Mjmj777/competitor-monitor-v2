@@ -227,7 +227,7 @@
       const button = event.target.closest("button[data-type]");
       if (!button) return;
       state.tab = button.dataset.type;
-      document.querySelectorAll("#content-tabs .tab").forEach((node) => node.classList.toggle("is-active", node === button));
+      document.querySelectorAll("#content-tabs .tab").forEach((node) => { const selected = node === button; node.classList.toggle("is-active", selected); node.setAttribute("aria-selected", String(selected)); });
       resetList();
     };
     document.getElementById("search").oninput = (event) => {
