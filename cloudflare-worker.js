@@ -1,7 +1,7 @@
 const GITHUB_REPOSITORY = "Mjmj777/competitor-monitor-v2";
 const GITHUB_WORKFLOW = "monitor.yml";
 const GITHUB_REVIEW_WORKFLOW = "review.yml";
-const WORKER_BUILD = "5.16.0";
+const WORKER_BUILD = "5.17.0";
 const REFRESH_TARGETS = new Set([
   "all",
   "stc-bank",
@@ -24,6 +24,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    // ---------------------------------------------------------
+    // Official-site relay for the monitor (barq blocks GitHub-hosted runners).
+    // Token-protected, GET-only, fixed host allow-list; never touches sessions.
+    // ---------------------------------------------------------
+    if (path === "/__relay") {
+      return handleRelay(request, env);
+    }
 
     // ---------------------------------------------------------
     // Logout
@@ -1031,4 +1039,94 @@ function escapeHtml(value) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
+}
+
+
+// -------------------------------------------------------------
+// Official-site relay
+// -------------------------------------------------------------
+// barq.com rejects requests from GitHub-hosted runners at its edge but answers
+// Cloudflare Workers normally. The monitor sends `GET /__relay?url=<official URL>`
+// with the RELAY_TOKEN secret; anything else gets a plain 404 so the endpoint is
+// indistinguishable from a missing page. Only hosts in RELAY_HOSTS are reachable,
+// paths that robots.txt disallows are refused, and redirects are followed only
+// while they stay on an allowed host.
+const RELAY_HOSTS = new Set(["barq.com", "www.barq.com"]);
+const RELAY_BLOCKED_PATHS = [/^\/api\//i, /^\/_next\//i];
+const RELAY_ALLOWED_PATHS = [/^\/api\/media\//i, /^\/_next\/static\//i, /^\/_next\/image/i];
+const RELAY_MAX_REDIRECTS = 5;
+const RELAY_USER_AGENT = "Mozilla/5.0 (compatible; CompetitorMonitor/5.17; +https://competitor-monitors.com)";
+
+function relayNotFound() {
+  return new Response("Not found", {
+    status: 404,
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
+function relayTarget(value) {
+  let target;
+  try {
+    target = new URL(String(value || ""));
+  } catch {
+    return null;
+  }
+  if (target.protocol !== "https:" || target.username || target.password || target.port) {
+    return null;
+  }
+  if (!RELAY_HOSTS.has(target.hostname.toLowerCase())) {
+    return null;
+  }
+  const blocked = RELAY_BLOCKED_PATHS.some((rule) => rule.test(target.pathname))
+    && !RELAY_ALLOWED_PATHS.some((rule) => rule.test(target.pathname));
+  return blocked ? null : target;
+}
+
+async function handleRelay(request, env) {
+  const expected = String(env?.RELAY_TOKEN || "").trim();
+  const supplied = String(request.headers.get("X-Relay-Token") || "").trim();
+  if (!expected || expected.length < 32 || !secureStringEqual(supplied, expected)) {
+    return relayNotFound();
+  }
+  if (request.method !== "GET") {
+    return new Response("Method not allowed", { status: 405, headers: { Allow: "GET", "Cache-Control": "no-store" } });
+  }
+  let target = relayTarget(new URL(request.url).searchParams.get("url"));
+  if (!target) {
+    return jsonResponse({ error: "relay_target_not_allowed" }, 400, { "Cache-Control": "no-store" });
+  }
+  const headers = {
+    "User-Agent": RELAY_USER_AGENT,
+    Accept: request.headers.get("Accept") || "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": request.headers.get("Accept-Language") || "ar,en;q=0.9",
+  };
+  let upstream;
+  for (let hop = 0; hop <= RELAY_MAX_REDIRECTS; hop++) {
+    try {
+      upstream = await fetch(target.toString(), { method: "GET", headers, redirect: "manual" });
+    } catch {
+      return jsonResponse({ error: "relay_upstream_unreachable" }, 502, { "Cache-Control": "no-store" });
+    }
+    const location = upstream.headers.get("Location");
+    if (upstream.status < 300 || upstream.status > 399 || !location) {
+      break;
+    }
+    const next = relayTarget(new URL(location, target).toString());
+    if (!next || hop === RELAY_MAX_REDIRECTS) {
+      return jsonResponse({ error: "relay_redirect_not_allowed" }, 502, { "Cache-Control": "no-store" });
+    }
+    target = next;
+  }
+  const responseHeaders = new Headers({
+    "Content-Type": upstream.headers.get("Content-Type") || "application/octet-stream",
+    "Cache-Control": "no-store",
+    "X-Relay-Final-Url": target.toString(),
+    "X-Relay-Upstream-Status": String(upstream.status),
+    "X-Content-Type-Options": "nosniff",
+  });
+  const lastModified = upstream.headers.get("Last-Modified");
+  if (lastModified) {
+    responseHeaders.set("Last-Modified", lastModified);
+  }
+  return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 }

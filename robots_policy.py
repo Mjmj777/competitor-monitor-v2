@@ -15,6 +15,8 @@ from urllib.parse import urlsplit
 
 import requests
 
+import relay
+
 ROBOTS_AGENT = "*"
 _USER_AGENT = "Mozilla/5.0 (compatible; CompetitorMonitor/5.15; +https://competitor-monitors.com)"
 _CACHE: dict[str, tuple[urllib.robotparser.RobotFileParser, str]] = {}
@@ -31,13 +33,21 @@ def _host(url: str) -> str:
     return f"{parts.scheme}://{parts.netloc}".casefold()
 
 
+def _get(url: str, **kwargs):
+    """GET robots.txt, through the official-site relay for hosts that block runners."""
+    if relay.enabled() and relay.handles(url):
+        with relay.install(requests.Session()) as http:
+            return http.get(url, **kwargs)
+    return requests.get(url, **kwargs)
+
+
 def _load(host: str, timeout: float) -> tuple[urllib.robotparser.RobotFileParser, str]:
     parser = urllib.robotparser.RobotFileParser()
     if os.environ.get("CM_SKIP_NETWORK") == "1":
         parser.allow_all = True
         return parser, "not_checked_offline"
     try:
-        response = requests.get(f"{host}/robots.txt", timeout=timeout, headers={"User-Agent": _USER_AGENT}, allow_redirects=True)
+        response = _get(f"{host}/robots.txt", timeout=timeout, headers={"User-Agent": _USER_AGENT}, allow_redirects=True)
     except Exception:
         # Unknown is not "disallowed": a transient error must not stop collection.
         parser.allow_all = True

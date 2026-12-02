@@ -64,6 +64,7 @@ jobs:
           node --check cloudflare-worker.js
           node tests/worker_assets_test.mjs
           node tests/worker_security_test.mjs
+          node tests/worker_relay_test.mjs
           python postflight_check.py
           python tests/classification_regression_test.py
           python tests/review_apply_test.py --self-check
@@ -71,6 +72,7 @@ jobs:
           python tests/parser_card_scope_test.py
           python tests/social_intake_test.py
           python tests/sitemap_robots_test.py
+          python tests/relay_test.py
           python tests/alinma_dedup_hotfix_test.py
 
       - name: Export approved Excel workbook

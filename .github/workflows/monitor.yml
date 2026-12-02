@@ -98,12 +98,14 @@ jobs:
           node tests/worker_review_test.mjs
           node tests/worker_assets_test.mjs
           node tests/worker_security_test.mjs
+          node tests/worker_relay_test.mjs
           python tests/classification_regression_test.py
           python tests/review_apply_test.py
           python tests/dedup_safety_test.py
           python tests/parser_card_scope_test.py
           python tests/social_intake_test.py
           python tests/sitemap_robots_test.py
+          python tests/relay_test.py
           python tests/alinma_dedup_hotfix_test.py
 
       - name: Preflight consistency check
@@ -122,6 +124,8 @@ jobs:
         env:
           TARGET_COMPETITOR: ${{ inputs.competitor || 'all' }}
           CM_REFRESH_REQUEST_ID: ${{ inputs.request_id || github.run_id }}
+          CM_RELAY_URL: https://competitor-monitors.com
+          CM_RELAY_TOKEN: ${{ secrets.CM_RELAY_TOKEN }}
         run: python monitor.py --competitor "$TARGET_COMPETITOR" --request-id "$CM_REFRESH_REQUEST_ID"
 
       - name: Enrich, deduplicate and link sources
@@ -129,6 +133,8 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           TARGET_COMPETITOR: ${{ inputs.competitor || 'all' }}
           PYTHONUNBUFFERED: "1"
+          CM_RELAY_URL: https://competitor-monitors.com
+          CM_RELAY_TOKEN: ${{ secrets.CM_RELAY_TOKEN }}
         run: python enhance.py --competitor "$TARGET_COMPETITOR"
 
       - name: Postflight semantic check
@@ -195,6 +201,22 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --name ${{ vars.CLOUDFLARE_WORKER_NAME }}
+
+      - name: Provision official-site relay secret (only when missing)
+        if: success()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER_NAME: ${{ vars.CLOUDFLARE_WORKER_NAME }}
+          RELAY_TOKEN: ${{ secrets.CM_RELAY_TOKEN }}
+        shell: bash
+        run: |
+          if [ -z "$RELAY_TOKEN" ]; then echo "CM_RELAY_TOKEN is not set; relay stays disabled."; exit 0; fi
+          if npx --yes wrangler@4.157.0 secret list --name "$WORKER_NAME" 2>/dev/null | grep -q '"RELAY_TOKEN"'; then
+            echo "RELAY_TOKEN already present on the Worker."
+          else
+            printf '%s' "$RELAY_TOKEN" | npx --yes wrangler@4.157.0 secret put RELAY_TOKEN --name "$WORKER_NAME"
+          fi
 
       - name: Update monitor health alert issue
         if: always() && hashFiles('data.json') != ''

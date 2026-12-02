@@ -26,6 +26,8 @@ from bs4 import BeautifulSoup
 
 import robots_policy
 from requests.adapters import HTTPAdapter
+
+import relay
 from urllib3.util.retry import Retry
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -159,6 +161,7 @@ def session() -> requests.Session:
     value.headers.update({"User-Agent": USER_AGENT, "Accept-Language": "ar,en;q=0.9"})
     value.mount("https://", adapter)
     value.mount("http://", adapter)
+    relay.install(value, retry)
     return value
 
 
