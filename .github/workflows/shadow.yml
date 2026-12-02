@@ -91,7 +91,7 @@ jobs:
           PYTHONUNBUFFERED: "1"
           CM_RELAY_URL: https://competitor-monitors.com
           CM_RELAY_TOKEN: ${{ secrets.CM_RELAY_TOKEN }}
-          CM_TRACE_ID: detected:mobily-pay:801947e34376055e6021
+          CM_TRACE_ID: detected:mobily-pay:801947e34376055e6021,detected:mobily-pay:b7af48315c6c6e97734e
         run: python tools/trace_enhance.py --competitor all
 
       - name: Post-flight checks (recorded, does not stop the report)
