@@ -95,3 +95,50 @@ data = {"items": [copy.deepcopy(target), weak]}
 assert enhance.consolidate_duplicates(data) == 0
 
 print("Deduplication safety tests passed")
+
+
+# Same merchant title on two different official pages (Mobily Pay "Vogacloset"
+# offer-49 in September and offer-75 in November) are different offers: never merged.
+def _vc(ident, url, end, active):
+    return {"id": ident, "competitor_id": "mobily-pay", "content_type": "merchant_offer", "source_type": "website",
+            "title": "Vogacloset", "link": url, "official_campaign_page_url": url, "end_date": end, "active": active,
+            "campaign_category": "merchant", "verified": True}
+
+
+_data = {"items": [_vc("detected:mobily-pay:vc49", "https://mobilypay.sa/en/offers/offer-49.html", "2026-09-30T00:00:00+00:00", False),
+                   _vc("detected:mobily-pay:vc75", "https://mobilypay.sa/en/offers/offer-75.html", "2026-11-30T00:00:00+00:00", True)]}
+assert enhance.consolidate_duplicates(_data) == 0
+assert {i["id"] for i in _data["items"]} == {"detected:mobily-pay:vc49", "detected:mobily-pay:vc75"}
+assert _data["deduplication"]["downgraded_to_suggestion"] == 1
+# Language twins (same slug) still merge.
+_twin = {"items": [_vc("detected:mobily-pay:en75", "https://mobilypay.sa/en/offers/offer-75.html", None, True),
+                   _vc("detected:mobily-pay:ar75", "https://mobilypay.sa/ar/offers/offer-75.html", None, True)]}
+enhance.consolidate_duplicates(_twin)
+assert len(_twin["items"]) == 1
+print("Same-title different-page merchant offers are kept apart")
+
+
+# Cross-language strong merchant match between different Mobily offers (EN offer-75
+# "Vogacloset" vs AR offer-20 "سويتر") must not merge; barq twins (different slugs) still do.
+_en = _vc("detected:mobily-pay:en75b", "https://mobilypay.sa/en/offers/offer-75.html", "2026-11-30T00:00:00+00:00", False)
+_en.update(content_type="review", duplicate_candidate_id="detected:mobily-pay:ar20", duplicate_match_method="merchant_name_value_date")
+_ar = _vc("detected:mobily-pay:ar20", "https://mobilypay.sa/ar/offers/offer-20.html", None, True)
+_ar["title"] = "سويتر"
+_mix = {"items": [_en, _ar]}
+enhance.consolidate_duplicates(_mix)
+assert {i["id"] for i in _mix["items"]} == {"detected:mobily-pay:en75b", "detected:mobily-pay:ar20"}
+assert _en.get("suggested_campaign_id") == "detected:mobily-pay:ar20"
+
+_be = {"id": "detected:barq:en", "competitor_id": "barq", "content_type": "review", "source_type": "website", "title": "Kaizo offer",
+       "link": "https://barq.com/offers/kaizo/", "duplicate_candidate_id": "detected:barq:ar", "duplicate_match_method": "merchant_offer_exact_evidence"}
+_ba = {"id": "detected:barq:ar", "competitor_id": "barq", "content_type": "merchant_offer", "source_type": "website", "title": "عرض كايزو",
+       "link": "https://barq.com/ar/offers/%D9%83%D8%A7%D9%8A%D8%B2%D9%88/", "active": True}
+_bq = {"items": [_be, _ba]}
+enhance.consolidate_duplicates(_bq)
+assert [i["id"] for i in _bq["items"]] == ["detected:barq:ar"], [i["id"] for i in _bq["items"]]
+
+# An absorbed record's own trail travels with it to the next keeper.
+_t = {"id": "keep", "absorbed_records": []}
+enhance._record_absorbed(_t, {"id": "mid", "link": "https://x/offers/2", "absorbed_records": [{"id": "old", "url": "https://x/offers/1"}]}, "test")
+assert [e["id"] for e in _t["absorbed_records"]] == ["old", "mid"]
+print("Cross-language merges respect slugs; audit trails are kept")
