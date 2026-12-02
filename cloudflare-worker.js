@@ -1,8 +1,7 @@
-const FALLBACK_ORIGIN = "https://mjmj777.github.io/competitor-monitor-v2";
 const GITHUB_REPOSITORY = "Mjmj777/competitor-monitor-v2";
 const GITHUB_WORKFLOW = "monitor.yml";
 const GITHUB_REVIEW_WORKFLOW = "review.yml";
-const WORKER_BUILD = "5.15.0";
+const WORKER_BUILD = "5.15.1";
 const REFRESH_TARGETS = new Set([
   "all",
   "stc-bank",
@@ -308,7 +307,12 @@ async function serveProtectedContent(request, env) {
     return privateAssetResponse(assetResponse);
   }
 
-  return proxyToFallbackOrigin(request);
+  // The GitHub Pages fallback was removed: it served the dataset from a public
+  // origin. A missing ASSETS binding is a deployment fault, so fail closed.
+  return new Response("Site assets are not deployed.", {
+    status: 503,
+    headers: { "Content-Type": "text/plain; charset=UTF-8", "Cache-Control": "no-store" },
+  });
 }
 
 function privateAssetResponse(response) {
@@ -325,37 +329,6 @@ function privateAssetResponse(response) {
   });
 }
 
-async function proxyToFallbackOrigin(request) {
-  const incomingUrl = new URL(request.url);
-
-  // Keep the GitHub Pages project path:
-  // /competitor-monitor-v2/
-  const originUrl =
-    FALLBACK_ORIGIN +
-    incomingUrl.pathname +
-    incomingUrl.search;
-
-  const headers = new Headers(request.headers);
-
-  // Cloudflare authentication cookie should not
-  // be forwarded to GitHub Pages.
-  headers.delete("Cookie");
-  headers.delete("Host");
-
-  const init = {
-    method: request.method,
-    headers,
-    redirect: "follow",
-  };
-
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    init.body = request.body;
-  }
-
-  const originResponse = await fetch(originUrl, init);
-
-  return privateAssetResponse(originResponse);
-}
 
 
 // =============================================================
@@ -928,8 +901,22 @@ function parseCookies(cookieHeader) {
 function safeRedirect(value) {
   const target = String(value || "/");
 
-  // Only allow redirects inside our own site.
-  if (!target.startsWith("/") || target.startsWith("//")) {
+  // Only allow redirects inside our own site. Browsers treat "\" like "/",
+  // so "/\evil.com" would become the protocol-relative "//evil.com".
+  // Reject backslashes, control characters and any encoded form of either.
+  let decoded = target;
+  try {
+    decoded = decodeURIComponent(target);
+  } catch {
+    return "/";
+  }
+  if (
+    !target.startsWith("/") ||
+    target.startsWith("//") ||
+    /[\\\u0000-\u001f\u007f]/.test(target) ||
+    /[\\\u0000-\u001f\u007f]/.test(decoded) ||
+    decoded.startsWith("//")
+  ) {
     return "/";
   }
 

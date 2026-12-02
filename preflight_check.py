@@ -9,10 +9,27 @@ def fail(msg): ERRORS.append(msg)
 
 required=[
     'index.html','competitor.html','item.html','review.html','monitor.py','enhance.py','apply_review.py','export_excel.py','preflight_check.py','postflight_check.py','config.json','requirements.txt','cloudflare-worker.js',
-    'competitor_campaigns_template.xlsx','inventory.json','manual_overrides.json','wrangler.toml','.github/workflows/monitor.yml','.github/workflows/review.yml','assets/common.js','assets/index.js','assets/competitor.js','assets/item.js','assets/review.js','assets/styles.css','tests/chart_renderer_test.mjs','tests/worker_refresh_test.mjs','tests/worker_review_test.mjs','tests/worker_assets_test.mjs','tests/classification_regression_test.py','tests/review_apply_test.py'
+    'competitor_campaigns_template.xlsx','inventory.json','manual_overrides.json','wrangler.toml','.github/workflows/monitor.yml','.github/workflows/review.yml','assets/common.js','assets/index.js','assets/competitor.js','assets/item.js','assets/review.js','assets/styles.css','tests/chart_renderer_test.mjs','tests/worker_refresh_test.mjs','tests/worker_review_test.mjs','tests/worker_assets_test.mjs','tests/worker_security_test.mjs','tests/classification_regression_test.py','tests/review_apply_test.py'
 ]
 for name in required:
     if not (BASE/name).exists(): fail(f'Missing required file: {name}')
+
+# Workflow syntax guard: an unparseable workflow is silently ignored by GitHub
+# (review.yml was broken this way and Admin decisions stopped persisting).
+try:
+    import yaml
+    for _wf in ('.github/workflows/monitor.yml','.github/workflows/review.yml'):
+        _doc=yaml.safe_load((BASE/_wf).read_text(encoding='utf-8'))
+        _steps=[st for job in (_doc or {}).get('jobs',{}).values() for st in job.get('steps',[])]
+        _deploy=[st for st in _steps if 'wrangler-action' in str(st.get('uses',''))]
+        if not _deploy: fail(f'{_wf}: Cloudflare deploy step is missing')
+        for st in _deploy:
+            if str((st.get('with') or {}).get('wranglerVersion'))!='4.157.0':
+                fail(f'{_wf}: wranglerVersion must be exactly 4.157.0 (run_worker_first protection)')
+except ImportError:
+    fail('PyYAML is required to validate workflow files (add PyYAML to requirements.txt)')
+except Exception as exc:
+    fail(f'Workflow file is not valid YAML: {exc}')
 
 _monitor=None
 _enhance=None
@@ -249,8 +266,12 @@ try:
     idx=(BASE/'index.html').read_text(encoding='utf-8')
     competitor=(BASE/'competitor.html').read_text(encoding='utf-8')
     common=(BASE/'assets/common.js').read_text(encoding='utf-8')
-    if 'const WORKER_BUILD = "5.15.0"' not in worker:
-        fail('cloudflare-worker.js is outdated; upload the v5.15.0 Worker reference file')
+    if 'const WORKER_BUILD = "5.15.1"' not in worker:
+        fail('cloudflare-worker.js is outdated; upload the v5.15.1 Worker reference file')
+    if 'github.io' in worker or 'proxyToFallbackOrigin' in worker:
+        fail('Worker must not proxy to the public GitHub Pages origin')
+    if 'decodeURIComponent(target)' not in worker or '[\\\\\\u0000-\\u001f\\u007f]' not in worker:
+        fail('Worker safeRedirect must reject backslashes and control characters')
     if '/__refresh-status' not in worker or 'workflowRuns(token)' not in worker:
         fail('Worker refresh-status tracking is missing')
     if 'request_id: requestId' not in worker or 'crypto.randomUUID()' not in worker:
