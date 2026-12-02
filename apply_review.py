@@ -21,7 +21,7 @@ OVERRIDES_PATH = BASE / "manual_overrides.json"
 ALLOWED_ACTIONS = {
     "confirm_campaign", "confirm_merchant_offer", "confirm_merchant_offers_bulk", "group_campaign",
     "link_existing", "mark_not_campaign", "mark_awareness", "merge_campaigns", "undo_merge", "set_site_layout",
-    "edit_item", "delete_item",
+    "edit_item", "delete_item", "add_item",
 }
 # Fields an Admin may set with "edit_item" (the dashboard's Edit dialog). Lifecycle
 # (status/active) is never stored: it is always derived from the dates.
@@ -332,6 +332,35 @@ def apply(payload, reviewer, request_id):
         save(OVERRIDES_PATH, overrides)
         save(DATA_PATH, data)
         print(json.dumps({"applied": True, "action": action, "layout": layout}, ensure_ascii=False))
+        return
+    if action == "add_item":
+        competitor_id = clean(payload.get("competitor_id"), 60)
+        known = {c.get("id") for c in data.get("competitors", [])} or {i.get("competitor_id") for i in data.get("items", [])}
+        if competitor_id not in known:
+            raise ValueError("Unknown competitor")
+        if not clean(payload.get("official_source_url"), 1800):
+            raise ValueError("An official source URL is required")
+        source = valid_http_url(payload.get("official_source_url"))
+        category = clean(payload.get("campaign_category") or "other", 40)
+        if category not in ALLOWED_CATEGORIES:
+            raise ValueError("Unknown category")
+        reviewed_at = datetime.now(timezone.utc).isoformat()
+        reviewer = clean(reviewer, 100) or "admin"
+        request_id = clean(request_id, 120)
+        new_id = f"manual:{competitor_id}:{request_id[:12] or reviewed_at}"
+        row = {"id": new_id, "competitor_id": competitor_id, "content_type": "campaign", "campaign_category": category,
+               "title": clean(payload.get("title"), 280) or "New campaign pending source analysis",
+               "official_campaign_page_url": source, "primary_official_source_url": source, "created_at": reviewed_at,
+               "active": True, "review_decision": action, "reviewed_by": reviewer, "reviewed_at": reviewed_at,
+               "review_request_id": request_id}
+        overrides.setdefault("new_items", []).append(row)
+        history = overrides.setdefault("review_history", [])
+        history.append({"request_id": request_id, "reviewed_at": reviewed_at, "reviewed_by": reviewer,
+                        "action": action, "item_ids": [new_id]})
+        overrides["review_history"] = history[-500:]
+        overrides["updated_at"] = reviewed_at
+        save(OVERRIDES_PATH, overrides)
+        print(json.dumps({"applied": True, "action": action, "items": 1, "campaign_id": new_id}, ensure_ascii=False))
         return
     by_id = {item.get("id"): item for item in data.get("items", []) if item.get("id")}
     missing = [item_id for item_id in item_ids if item_id not in by_id]

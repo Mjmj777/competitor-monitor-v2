@@ -45,7 +45,7 @@ assert.equal(denied.status, 403);
 const invalid = await worker.fetch(new Request("https://competitor-monitors.com/__review", { method: "POST", headers: { Cookie: admin, "Content-Type": "application/json" }, body: JSON.stringify({ action: "group_campaign", item_ids: ["bad id"] }) }), env);
 assert.equal(invalid.status, 400);
 
-// Edit / delete are server-side Admin decisions (v5.19.0).
+// Edit / delete are server-side Admin decisions (v5.20.0).
 const post = (payload, cookie = admin) => worker.fetch(new Request("https://competitor-monitors.com/__review", { method: "POST", headers: { Cookie: cookie, "Content-Type": "application/json" }, body: JSON.stringify(payload) }), env);
 const edit = { action: "edit_item", item_ids: ["campaign:barq:2"], title: "Prediction Game", end_date: "2026-07-19", start_date: "", social_links: { facebook: "https://www.facebook.com/usebarq/posts/1" }, link_campaign_id: "" };
 assert.equal((await post(edit)).status, 202); assert.equal(dispatchedPayload.action, "edit_item"); assert.equal(dispatchedPayload.end_date, "2026-07-19");
@@ -60,5 +60,9 @@ for (const bad of [
   { ...edit, terms_note: "x".repeat(1201) },
   { ...edit, primary_source_url: "ftp://x" },
 ]) assert.equal((await post(bad)).status, 400, JSON.stringify(bad).slice(0, 80));
+
+assert.equal((await post({ action: "add_item", item_ids: ["new:item"], competitor_id: "barq", official_source_url: "https://barq.com/ar/offers/x/", title: "x" })).status, 202);
+assert.equal((await post({ action: "add_item", item_ids: ["new:item"], competitor_id: "barq" })).status, 400, "add needs a source URL");
+assert.equal((await post({ action: "add_item", item_ids: ["new:item"], competitor_id: "Bad Comp", official_source_url: "https://x.y/" })).status, 400);
 
 console.log("Worker Admin review tests passed");

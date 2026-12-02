@@ -580,9 +580,9 @@
     box.append(C.el("strong", {}, C.t("bulkReview")), select, C.el("button", { class: "button button--secondary", onclick: () => {
       const ids = [...document.querySelectorAll(".review-select:checked")].map((node) => node.dataset.itemId);
       if (!ids.length) return alert(C.t("selectItems"));
-      ids.forEach((id) => C.saveItemOverride(id, { linked_campaign_id: select.value || null, campaign_id: select.value || null, review_required: !select.value, review_reasons: select.value ? [] : ["manual_review_required"] }));
-      C.exportOverrides();
-      location.reload();
+      if (!select.value) return alert(C.t("selectCampaignFirst"));
+      // Saved server-side like every Admin decision; the list updates after publishing.
+      C.submitAdminDecision({ action: "link_existing", item_ids: ids.slice(0, 50), target_campaign_id: select.value }, box.querySelector(".bulk-status") || box.appendChild(C.el("span", { class: "bulk-status muted" })));
     } }, C.t("linkSelected")));
   }
 
