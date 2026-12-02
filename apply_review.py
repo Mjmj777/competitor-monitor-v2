@@ -21,7 +21,13 @@ OVERRIDES_PATH = BASE / "manual_overrides.json"
 ALLOWED_ACTIONS = {
     "confirm_campaign", "confirm_merchant_offer", "confirm_merchant_offers_bulk", "group_campaign",
     "link_existing", "mark_not_campaign", "mark_awareness", "merge_campaigns", "undo_merge", "set_site_layout",
+    "edit_item", "delete_item",
 }
+# Fields an Admin may set with "edit_item" (the dashboard's Edit dialog). Lifecycle
+# (status/active) is never stored: it is always derived from the dates.
+EDIT_TEXT_FIELDS = {"title": 280, "summary": 3000, "mechanic": 600, "eligibility": 600, "terms_note": 1200}
+EDIT_RECORD_TYPES = {"campaign", "merchant_offer", "review", "awareness", "social_post"}
+EDIT_SOCIAL_PLATFORMS = {"instagram", "facebook", "x", "tiktok", "snapchat", "youtube", "linkedin"}
 ALLOWED_CATEGORIES = {"remittance", "musaned", "sadad", "card", "engagement", "other", "merchant"}
 ALLOWED_SITE_LAYOUTS = {"classic", "intelligence-os"}
 PROTECTED_MERGE_CATEGORIES = {"remittance", "musaned", "sadad", "card", "engagement"}
@@ -142,6 +148,63 @@ def valid_http_url(value):
     if parts.scheme not in {"http", "https"} or not parts.hostname:
         raise ValueError("Official source must be an http(s) URL")
     return text
+
+
+def edit_date(value):
+    """'' clears a date; otherwise YYYY-MM-DD (optionally with time) -> midnight UTC ISO."""
+    text = clean(value, 40)
+    if not text:
+        return None
+    try:
+        day = datetime.strptime(text[:10], "%Y-%m-%d")
+    except ValueError as exc:
+        raise ValueError(f"Invalid date: {text}") from exc
+    return day.replace(tzinfo=timezone.utc).isoformat()
+
+
+def edit_patch(payload, item):
+    patch = {}
+    for field, limit in EDIT_TEXT_FIELDS.items():
+        if field in payload and payload[field] is not None:
+            patch[field] = clean(payload[field], limit)
+    if not patch.get("title", "x"):
+        raise ValueError("Title cannot be empty")
+    if "summary" in patch:
+        patch["snippet"] = patch["summary"]
+    if payload.get("record_type"):
+        record_type = clean(payload["record_type"], 40)
+        if record_type not in EDIT_RECORD_TYPES:
+            raise ValueError("Unknown record type")
+        patch["content_type"] = record_type
+        patch["suggested_record_type"] = record_type
+    if payload.get("campaign_category"):
+        category = clean(payload["campaign_category"], 40)
+        if category not in ALLOWED_CATEGORIES:
+            raise ValueError("Unknown category")
+        patch.update(campaign_category=category, primary_category=category, categories=[category])
+    for field in ("start_date", "end_date", "published_at"):
+        if field in payload:
+            patch[field] = edit_date(payload.get(field))
+    if "official_source_url" in payload:
+        url = clean(payload.get("official_source_url"), 1800)
+        patch["official_campaign_page_url"] = valid_http_url(url) if url else ""
+    if "primary_source_url" in payload:
+        url = clean(payload.get("primary_source_url"), 1800)
+        patch["primary_official_source_url"] = valid_http_url(url) if url else ""
+    if "official_campaign_page_url" in patch or "primary_official_source_url" in patch:
+        patch["link"] = patch.get("official_campaign_page_url") or patch.get("primary_official_source_url") or item.get("link")
+    if isinstance(payload.get("social_links"), dict):
+        links = {}
+        for platform, url in payload["social_links"].items():
+            platform = clean(platform, 20).casefold()
+            if platform in EDIT_SOCIAL_PLATFORMS and clean(url, 1800):
+                links[platform] = valid_http_url(url)
+        patch["social_links"] = links
+    if "end_date" in patch and patch["end_date"]:
+        note = patch.get("terms_note", item.get("terms_note") or "")
+        if "does not state" in note.casefold() or "لا يذكر" in note:
+            patch["terms_note"] = ""
+    return patch
 
 
 def patch_for(item, action, campaign_id, reviewer, reviewed_at, request_id):
@@ -288,6 +351,38 @@ def apply(payload, reviewer, request_id):
     campaign_id = None
     new_record = None
     approved_record_ids = []
+
+    if action in {"edit_item", "delete_item"}:
+        if len(items) != 1:
+            raise ValueError("Edit and delete apply to one record at a time")
+        item = items[0]
+        if action == "delete_item" and item.get("content_type") not in {"campaign", "merchant_offer"}:
+            raise ValueError("Only campaigns and merchant offers can be deleted")
+        audit = {"review_decision": action, "reviewed_by": reviewer, "reviewed_at": reviewed_at,
+                 "review_request_id": request_id, "manual_override": True}
+        if action == "delete_item":
+            patch = {**audit, "deleted": True, "active": False, "current_status": "Deleted", "deleted_at": reviewed_at,
+                     "deleted_title": clean(item.get("title"), 280), "deleted_competitor_id": item.get("competitor_id"),
+                     "deleted_url": item.get("official_campaign_page_url") or item.get("primary_official_source_url") or item.get("link") or ""}
+        else:
+            patch = {**audit, **edit_patch(payload, item), "review_required": False, "review_reasons": [], "review_approved": True}
+            if "link_campaign_id" in payload:
+                target_id = clean(payload.get("link_campaign_id"), 240)
+                if target_id:
+                    target = by_id.get(target_id)
+                    if not target or target.get("competitor_id") != item.get("competitor_id") or target.get("content_type") not in {"campaign", "merchant_offer"} or target_id == item["id"]:
+                        raise ValueError("Linked campaign must be another campaign or offer of the same competitor")
+                if target_id or item.get("campaign_id") or item.get("linked_campaign_id"):
+                    patch["campaign_id"] = target_id or None
+                    patch["linked_campaign_id"] = target_id or None
+        stored = {**overrides.setdefault("items", {}).get(item["id"], {}), **patch}
+        if action == "edit_item":
+            for stale in ("current_status", "active"):
+                stored.pop(stale, None)
+        overrides["items"][item["id"]] = stored
+        item.update(patch)
+        if action == "delete_item":
+            by_id.pop(item["id"], None)
 
     if action == "confirm_merchant_offers_bulk":
         ineligible = [

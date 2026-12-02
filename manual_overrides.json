@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-08-31T07:14:30.812110+00:00",
+  "updated_at": "2026-12-02T07:42:57.054441+00:00",
   "site_preferences": {
     "home_layout": "classic",
     "updated_at": "2026-08-29T18:38:38.649282+00:00",
@@ -2815,12 +2815,11 @@
     },
     "detected:alinma-pay:b4e4c06d766a276abafa": {
       "manual_override": true,
-      "reviewed_by": "admin",
-      "reviewed_at": "2026-08-31T07:14:30.812110+00:00",
-      "review_request_id": "e5ac1218-18a6-471a-8915-2182d6c9e000",
+      "reviewed_by": "admin (browser export 2026-12-02)",
+      "reviewed_at": "2026-12-02T07:42:57.054441+00:00",
+      "review_request_id": "import-local-20261202T074257",
       "social_links": {
-        "tiktok": "https://www.tiktok.com/@alinmapay/video/7586667265882443024",
-        "facebook": "https://www.facebook.com/AlinmaPaySA/videos/zero-fees-fast-transfers-to-india/873682655502395/"
+        "tiktok": "https://www.tiktok.com/@alinmapay/video/7586667265882443024"
       },
       "evidence_ids": [
         "campaign:alinma-pay:4"
@@ -2828,7 +2827,7 @@
       "mechanic": "Zero transfer fee for transfers of SAR 700 or more",
       "eligibility": "alinma pay Direct customers transferring to eligible Indian bank accounts",
       "terms_note": "Campaign end date is not stated in the official video.",
-      "start_date": "2026-02-15T00:00:00+00:00",
+      "start_date": "2026-08-08T00:00:00+00:00",
       "start_date_basis": "first_verified_social_post",
       "start_date_source_url": "https://www.facebook.com/AlinmaPaySA/videos/zero-fees-fast-transfers-to-india/873682655502395/",
       "start_date_estimated": true,
@@ -2837,7 +2836,20 @@
       "primary_category": "remittance",
       "categories": [
         "remittance"
-      ]
+      ],
+      "title": "عرض الهند على رسوم التحويلات الدولية",
+      "snippet": "حوّل دولياً إلى الهند برسوم ثابتة 5 ريال فقط عبر خدمة alinmapay Direct ، إلى الهند. رسوم تحويل دولية ثابتة بقيمة 5 ريال عبر خدمة alinmapay Direct .",
+      "summary": "حوّل دولياً إلى الهند برسوم ثابتة 5 ريال فقط عبر خدمة alinmapay Direct ، إلى الهند. رسوم تحويل دولية ثابتة بقيمة 5 ريال عبر خدمة alinmapay Direct .",
+      "content_type": "campaign",
+      "end_date": "2026-12-31T00:00:00+00:00",
+      "official_campaign_page_url": "https://www.alinmapay.com.sa/Offers/India-Transfer-Fee-Offer-Aug26",
+      "primary_official_source_url": "https://www.alinmapay.com.sa/Offers/India-Transfer-Fee-Offer-Aug26",
+      "link": "https://www.alinmapay.com.sa/Offers/India-Transfer-Fee-Offer-Aug26",
+      "review_required": false,
+      "review_reasons": [],
+      "suggested_record_type": "campaign",
+      "review_decision": "edit_item",
+      "review_approved": true
     },
     "campaign:alinma-pay:4": {
       "merged_into": "detected:alinma-pay:b4e4c06d766a276abafa",
@@ -2852,6 +2864,230 @@
       "reviewed_by": "admin",
       "reviewed_at": "2026-08-31T07:14:30.812110+00:00",
       "review_request_id": "e5ac1218-18a6-471a-8915-2182d6c9e000"
+    },
+    "detected:barq:22c761ca658d2d3fc9fd": {
+      "title": "حملة سامسونج باي",
+      "snippet": "تقدم محفظة برق لعملائها فرصة الفوز بجهاز Samsung S26 Ultra لـ 30 فائز من خلال عجلة الحظ وفق الشروط والاحكام التالية: تستمر مدة الحملة إلى 30 يومًا، وذلك ابتداءً من تاريخ 7 أغسطس 2026 وتحديدًا في الساعة 6:00 مساءً وتمتد حتى تاريخ 6 سبتمبر2026 وتحديدًا في الساعة 6:00 مساء .",
+      "summary": "تقدم محفظة برق لعملائها فرصة الفوز بجهاز Samsung S26 Ultra لـ 30 فائز من خلال عجلة الحظ وفق الشروط والاحكام التالية: تستمر مدة الحملة إلى 30 يومًا، وذلك ابتداءً من تاريخ 7 أغسطس 2026 وتحديدًا في الساعة 6:00 مساءً وتمتد حتى تاريخ 6 سبتمبر2026 وتحديدًا في الساعة 6:00 مساء .",
+      "content_type": "campaign",
+      "campaign_category": "other",
+      "published_at": null,
+      "start_date": "2026-08-06T00:00:00+00:00",
+      "end_date": "2026-09-07T00:00:00+00:00",
+      "official_campaign_page_url": "https://barq.com/ar/offers/samsung-pay-campaign/",
+      "primary_official_source_url": "https://barq.com/ar/offers/samsung-pay-campaign/",
+      "link": "https://barq.com/ar/offers/samsung-pay-campaign/",
+      "review_required": false,
+      "review_reasons": [],
+      "primary_category": "other",
+      "categories": [
+        "other"
+      ],
+      "suggested_record_type": "campaign",
+      "review_decision": "edit_item",
+      "reviewed_by": "admin (browser export 2026-12-02)",
+      "reviewed_at": "2026-12-02T07:42:57.054441+00:00",
+      "review_request_id": "import-local-20261202T074257",
+      "manual_override": true,
+      "review_approved": true
+    },
+    "campaign:barq:2": {
+      "title": "Prediction Game",
+      "snippet": "In-app match prediction game with a prize pool of up to SAR 500,000.",
+      "summary": "In-app match prediction game with a prize pool of up to SAR 500,000.",
+      "content_type": "campaign",
+      "campaign_category": "engagement",
+      "published_at": null,
+      "start_date": null,
+      "end_date": "2026-07-19T00:00:00+00:00",
+      "primary_official_source_url": "https://www.facebook.com/usebarq/posts/update-your-barq-app-and-join-the-prediction-game-win-your-share-of-prizes-worth/122197690844385166/",
+      "link": "https://www.facebook.com/usebarq/posts/update-your-barq-app-and-join-the-prediction-game-win-your-share-of-prizes-worth/122197690844385166/",
+      "mechanic": "Prediction game with prizes worth up to SAR 500,000",
+      "eligibility": "barq app customers",
+      "social_links": {
+        "facebook": "https://www.facebook.com/usebarq/posts/update-your-barq-app-and-join-the-prediction-game-win-your-share-of-prizes-worth/122197690844385166/"
+      },
+      "review_required": false,
+      "review_reasons": [],
+      "primary_category": "engagement",
+      "categories": [
+        "engagement"
+      ],
+      "suggested_record_type": "campaign",
+      "review_decision": "edit_item",
+      "reviewed_by": "admin (browser export 2026-12-02)",
+      "reviewed_at": "2026-12-02T07:42:57.054441+00:00",
+      "review_request_id": "import-local-20261202T074257",
+      "manual_override": true,
+      "review_approved": true
+    },
+    "detected:mobily-pay:76820229d07bde6398c7": {
+      "title": "Trips For hotel and flight reservations",
+      "snippet": "Offer is valid from 16 Aug until 31 Aug 2026. 5% discount on hotels and 5% cashback on domestic and international airlines with no maximum discount or cashback.",
+      "summary": "Offer is valid from 16 Aug until 31 Aug 2026. 5% discount on hotels and 5% cashback on domestic and international airlines with no maximum discount or cashback.",
+      "content_type": "merchant_offer",
+      "campaign_category": "other",
+      "start_date": "2026-08-16T00:00:00+00:00",
+      "end_date": "2026-08-31T00:00:00+00:00",
+      "official_campaign_page_url": "https://mobilypay.sa/en/offers/offer-57.html",
+      "primary_official_source_url": "https://mobilypay.sa/en/offers/offer-57.html",
+      "link": "https://mobilypay.sa/en/offers/offer-57.html",
+      "review_required": false,
+      "review_reasons": [],
+      "primary_category": "other",
+      "categories": [
+        "other"
+      ],
+      "suggested_record_type": "merchant_offer",
+      "review_decision": "edit_item",
+      "reviewed_by": "admin (browser export 2026-12-02)",
+      "reviewed_at": "2026-12-02T07:42:57.054441+00:00",
+      "review_request_id": "import-local-20261202T074257",
+      "manual_override": true,
+      "review_approved": true
+    },
+    "detected:alinma-pay:fbdb515d54da29d177be": {
+      "title": "عرض اليمن: كاش باك 5 ريال",
+      "snippet": "حوّل إلى اليمن عبر خدمة مباشر الإنماء باي واستمتع بكاش باك 5 ريال بعد إتمام 3 عمليات تحويل. استمتع بكاش باك 5 ريال بعد إتمام 3 عمليات تحويل إلى اليمن عبر خدمة مباشر الإنماء باي.",
+      "summary": "حوّل إلى اليمن عبر خدمة مباشر الإنماء باي واستمتع بكاش باك 5 ريال بعد إتمام 3 عمليات تحويل. استمتع بكاش باك 5 ريال بعد إتمام 3 عمليات تحويل إلى اليمن عبر خدمة مباشر الإنماء باي.",
+      "content_type": "campaign",
+      "campaign_category": "remittance",
+      "start_date": "2026-07-27T00:00:00+00:00",
+      "end_date": "2026-08-27T00:00:00+00:00",
+      "official_campaign_page_url": "https://www.alinmapay.com.sa/Offers/Yemen-Cashback-5SAR",
+      "primary_official_source_url": "https://www.alinmapay.com.sa/Offers/Yemen-Cashback-5SAR",
+      "link": "https://www.alinmapay.com.sa/Offers/Yemen-Cashback-5SAR",
+      "review_required": false,
+      "review_reasons": [],
+      "primary_category": "remittance",
+      "categories": [
+        "remittance"
+      ],
+      "suggested_record_type": "campaign",
+      "review_decision": "edit_item",
+      "reviewed_by": "admin (browser export 2026-12-02)",
+      "reviewed_at": "2026-12-02T07:42:57.054441+00:00",
+      "review_request_id": "import-local-20261202T074257",
+      "manual_override": true,
+      "review_approved": true
+    },
+    "campaign:alinma-pay:3": {
+      "deleted": true,
+      "active": false,
+      "current_status": "Deleted",
+      "deleted_at": "2026-08-29T18:47:15.709Z",
+      "deleted_title": "International Transfers for SAR 5",
+      "deleted_competitor_id": "alinma-pay",
+      "deleted_url": "https://www.instagram.com/alinmapay/p/CC_U-JDB6yh/",
+      "review_decision": "delete_item",
+      "reviewed_by": "admin (browser export 2026-12-02)",
+      "reviewed_at": "2026-12-02T07:42:57.054441+00:00",
+      "review_request_id": "import-local-20261202T074257",
+      "manual_override": true
+    },
+    "campaign:mobily-pay:3": {
+      "deleted": true,
+      "active": false,
+      "current_status": "Deleted",
+      "deleted_at": "2026-08-29T18:49:07.455Z",
+      "deleted_title": "Weekly International Transfer Prizes – Up to SAR 20,000",
+      "deleted_competitor_id": "mobily-pay",
+      "deleted_url": "https://www.facebook.com/mobilypay/videos/sar-20000-is-waiting-for-you-make-an-international-transfer-with-mobilypay-and-i/4300117560266135/",
+      "review_decision": "delete_item",
+      "reviewed_by": "admin (browser export 2026-12-02)",
+      "reviewed_at": "2026-12-02T07:42:57.054441+00:00",
+      "review_request_id": "import-local-20261202T074257",
+      "manual_override": true
+    },
+    "campaign:tiqmo:4": {
+      "title": "Monthly International Transfer Streak Cashback",
+      "snippet": "Transfer SAR 1,500 or more internationally each month to receive increasing monthly cashback while maintaining the monthly streak.",
+      "summary": "Transfer SAR 1,500 or more internationally each month to receive increasing monthly cashback while maintaining the monthly streak.",
+      "content_type": "campaign",
+      "campaign_category": "remittance",
+      "start_date": "2026-07-20T00:00:00+00:00",
+      "end_date": "2026-08-31T00:00:00+00:00",
+      "primary_official_source_url": "https://www.instagram.com/p/DbBUcjiIHS1/",
+      "link": "https://www.instagram.com/p/DbBUcjiIHS1/",
+      "mechanic": "SAR 1,500+ monthly transfer threshold, increasing monthly cashback, and zero transfer fees",
+      "eligibility": "tiqmo customers making qualifying monthly international transfers",
+      "terms_note": "",
+      "social_links": {
+        "instagram": "https://www.instagram.com/p/DbBUcjiIHS1/",
+        "x": "https://x.com/tiqmo/status/2079235327240368574",
+        "facebook": "https://www.facebook.com/Tiqmoksa/posts/your-monthly-cashback-is-heretransfer-internationally-sar-1500-or-more-every-mon/1027166950077303/"
+      },
+      "review_required": false,
+      "review_reasons": [],
+      "primary_category": "remittance",
+      "categories": [
+        "remittance"
+      ],
+      "suggested_record_type": "campaign",
+      "review_decision": "edit_item",
+      "reviewed_by": "admin (browser export 2026-12-02)",
+      "reviewed_at": "2026-12-02T07:42:57.054441+00:00",
+      "review_request_id": "import-local-20261202T074257",
+      "manual_override": true,
+      "review_approved": true
+    },
+    "campaign:tiqmo:1": {
+      "title": "SADAD Daily Cashback",
+      "snippet": "Pay a SADAD bill for a daily chance to win SAR 1,000 cashback.",
+      "summary": "Pay a SADAD bill for a daily chance to win SAR 1,000 cashback.",
+      "content_type": "campaign",
+      "campaign_category": "sadad",
+      "start_date": "2026-07-24T00:00:00+00:00",
+      "end_date": "2026-08-05T00:00:00+00:00",
+      "primary_official_source_url": "https://www.instagram.com/tiqmoksa/p/DbLZ9Yfj6dy/",
+      "link": "https://www.instagram.com/tiqmoksa/p/DbLZ9Yfj6dy/",
+      "mechanic": "Daily draw for SAR 1,000 cashback",
+      "eligibility": "tiqmo customers using SADAD",
+      "social_links": {
+        "instagram": "https://www.instagram.com/tiqmoksa/p/DbLZ9Yfj6dy/",
+        "x": "https://x.com/tiqmo/status/2080654590756978954",
+        "facebook": "https://www.facebook.com/Tiqmoksa/videos/sar-1000-cashback-every-daypay-your-bills-through-sadad-tiqmo-and-enter-the-dail/28285312344409396/"
+      },
+      "review_required": false,
+      "review_reasons": [],
+      "primary_category": "sadad",
+      "categories": [
+        "sadad"
+      ],
+      "suggested_record_type": "campaign",
+      "review_decision": "edit_item",
+      "reviewed_by": "admin (browser export 2026-12-02)",
+      "reviewed_at": "2026-12-02T07:42:57.054441+00:00",
+      "review_request_id": "import-local-20261202T074257",
+      "manual_override": true,
+      "review_approved": true
+    },
+    "campaign:barq:6": {
+      "title": "FX Rate Awareness Campaign",
+      "content_type": "campaign",
+      "campaign_category": "remittance",
+      "start_date": "2026-08-06T00:00:00+00:00",
+      "end_date": "2026-08-31T00:00:00+00:00",
+      "primary_official_source_url": "https://www.instagram.com/reel/DaaydiADUvg/?utm_source=ig_web_button_share_sheet&igsh=MzRlODBiNWFlZA==",
+      "link": "https://www.instagram.com/reel/DaaydiADUvg/?utm_source=ig_web_button_share_sheet&igsh=MzRlODBiNWFlZA==",
+      "mechanic": "All barq customers using international transfers",
+      "eligibility": "Educational campaign explaining exchange rates and how they affect the received amount in international transfers.",
+      "social_links": {
+        "instagram": "https://www.instagram.com/reel/DaaydiADUvg/?utm_source=ig_web_button_share_sheet&igsh=MzRlODBiNWFlZA=="
+      },
+      "review_required": false,
+      "review_reasons": [],
+      "primary_category": "remittance",
+      "categories": [
+        "remittance"
+      ],
+      "suggested_record_type": "campaign",
+      "review_decision": "edit_item",
+      "reviewed_by": "admin (browser export 2026-12-02)",
+      "reviewed_at": "2026-12-02T07:42:57.054441+00:00",
+      "review_request_id": "import-local-20261202T074257",
+      "manual_override": true,
+      "review_approved": true
     }
   },
   "new_items": [
@@ -3397,6 +3633,24 @@
       ],
       "campaign_id": "detected:alinma-pay:b4e4c06d766a276abafa",
       "record_ids": []
+    },
+    {
+      "request_id": "import-local-20261202T074257",
+      "reviewed_at": "2026-12-02T07:42:57.054441+00:00",
+      "reviewed_by": "admin (browser export 2026-12-02)",
+      "action": "import_local_edits",
+      "item_ids": [
+        "detected:barq:22c761ca658d2d3fc9fd",
+        "campaign:barq:2",
+        "detected:mobily-pay:76820229d07bde6398c7",
+        "detected:alinma-pay:b4e4c06d766a276abafa",
+        "detected:alinma-pay:fbdb515d54da29d177be",
+        "campaign:alinma-pay:3",
+        "campaign:mobily-pay:3",
+        "campaign:tiqmo:4",
+        "campaign:tiqmo:1",
+        "campaign:barq:6"
+      ]
     }
   ]
 }

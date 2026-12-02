@@ -9,7 +9,7 @@ def fail(msg): ERRORS.append(msg)
 
 required=[
     'index.html','competitor.html','item.html','review.html','monitor.py','enhance.py','apply_review.py','export_excel.py','preflight_check.py','postflight_check.py','config.json','requirements.txt','cloudflare-worker.js','robots_policy.py',
-    'competitor_campaigns_template.xlsx','inventory.json','manual_overrides.json','wrangler.toml','.github/workflows/monitor.yml','.github/workflows/review.yml','assets/common.js','assets/index.js','assets/competitor.js','assets/item.js','assets/review.js','assets/styles.css','tests/chart_renderer_test.mjs','tests/worker_refresh_test.mjs','tests/worker_review_test.mjs','tests/worker_assets_test.mjs','tests/worker_security_test.mjs','tests/classification_regression_test.py','tests/review_apply_test.py','tests/dedup_safety_test.py','tests/parser_card_scope_test.py','tests/social_intake_test.py','tests/sitemap_robots_test.py','tests/worker_relay_test.mjs','tests/relay_test.py','tests/tiqmo_cms_test.py','tests/partial_refresh_test.py','tests/login_shell_test.py','tests/removed_page_test.py','tests/fixtures/tiqmo_cms_page6.json','relay.py'
+    'competitor_campaigns_template.xlsx','inventory.json','manual_overrides.json','wrangler.toml','.github/workflows/monitor.yml','.github/workflows/review.yml','assets/common.js','assets/index.js','assets/competitor.js','assets/item.js','assets/review.js','assets/styles.css','tests/chart_renderer_test.mjs','tests/worker_refresh_test.mjs','tests/worker_review_test.mjs','tests/worker_assets_test.mjs','tests/worker_security_test.mjs','tests/classification_regression_test.py','tests/review_apply_test.py','tests/dedup_safety_test.py','tests/parser_card_scope_test.py','tests/social_intake_test.py','tests/sitemap_robots_test.py','tests/worker_relay_test.mjs','tests/relay_test.py','tests/tiqmo_cms_test.py','tests/partial_refresh_test.py','tests/login_shell_test.py','tests/removed_page_test.py','tests/admin_edit_test.py','tools/import_local_overrides.py','tests/fixtures/tiqmo_cms_page6.json','relay.py'
 ]
 for name in required:
     if not (BASE/name).exists(): fail(f'Missing required file: {name}')
@@ -270,8 +270,8 @@ try:
     idx=(BASE/'index.html').read_text(encoding='utf-8')
     competitor=(BASE/'competitor.html').read_text(encoding='utf-8')
     common=(BASE/'assets/common.js').read_text(encoding='utf-8')
-    if 'const WORKER_BUILD = "5.18.1"' not in worker:
-        fail('cloudflare-worker.js is outdated; upload the v5.18.1 Worker reference file')
+    if 'const WORKER_BUILD = "5.19.0"' not in worker:
+        fail('cloudflare-worker.js is outdated; upload the v5.19.0 Worker reference file')
     if 'github.io' in worker or 'proxyToFallbackOrigin' in worker:
         fail('Worker must not proxy to the public GitHub Pages origin')
     if 'decodeURIComponent(target)' not in worker or '[\\\\\\u0000-\\u001f\\u007f]' not in worker:

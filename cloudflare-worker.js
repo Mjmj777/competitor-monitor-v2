@@ -1,7 +1,7 @@
 const GITHUB_REPOSITORY = "Mjmj777/competitor-monitor-v2";
 const GITHUB_WORKFLOW = "monitor.yml";
 const GITHUB_REVIEW_WORKFLOW = "review.yml";
-const WORKER_BUILD = "5.18.1";
+const WORKER_BUILD = "5.19.0";
 const REFRESH_TARGETS = new Set([
   "all",
   "stc-bank",
@@ -564,6 +564,8 @@ const REVIEW_ACTIONS = new Set([
   "merge_campaigns",
   "undo_merge",
   "set_site_layout",
+  "edit_item",
+  "delete_item",
 ]);
 
 function validateAdminJsonRequest(request, session) {
@@ -585,10 +587,25 @@ function validReviewPayload(payload) {
   if (payload.item_ids.some((value) => typeof value !== "string" || !/^[A-Za-z0-9:._-]{4,240}$/.test(value))) return "Invalid item ID";
   if (new Set(["link_existing", "merge_campaigns"]).has(payload.action) && !/^[A-Za-z0-9:._-]{4,240}$/.test(String(payload.target_campaign_id || ""))) return "A target campaign is required";
   if (payload.action === "set_site_layout" && !new Set(["classic", "intelligence-os"]).has(String(payload.layout || ""))) return "Unknown site layout";
-  for (const field of ["title", "summary", "campaign_category", "record_type", "start_date", "end_date", "official_source_url"]) {
+  if (new Set(["edit_item", "delete_item"]).has(payload.action) && payload.item_ids.length !== 1) return "Edit one record at a time";
+  if (payload.link_campaign_id != null && (typeof payload.link_campaign_id !== "string" || (payload.link_campaign_id && !/^[A-Za-z0-9:._-]{4,240}$/.test(payload.link_campaign_id)))) return "Invalid linked campaign";
+  for (const field of ["title", "summary", "campaign_category", "record_type", "start_date", "end_date", "published_at", "official_source_url", "primary_source_url", "mechanic", "eligibility", "terms_note"]) {
     if (payload[field] != null && typeof payload[field] !== "string") return `Invalid ${field}`;
   }
   if (String(payload.title || "").length > 280 || String(payload.summary || "").length > 3000) return "Review text is too long";
+  if (["mechanic", "eligibility"].some((field) => String(payload[field] || "").length > 600) || String(payload.terms_note || "").length > 1200) return "Review text is too long";
+  for (const field of ["start_date", "end_date", "published_at"]) {
+    if (payload[field] && !/^\d{4}-\d{2}-\d{2}/.test(payload[field])) return `Invalid ${field}`;
+  }
+  if (payload.social_links != null) {
+    if (typeof payload.social_links !== "object" || Array.isArray(payload.social_links) || Object.keys(payload.social_links).length > 8) return "Invalid social links";
+    for (const value of Object.values(payload.social_links)) {
+      try { if (value && !new Set(["http:", "https:"]).has(new URL(String(value)).protocol)) return "Invalid social link"; } catch { return "Invalid social link"; }
+    }
+  }
+  if (payload.primary_source_url) {
+    try { if (!new Set(["http:", "https:"]).has(new URL(payload.primary_source_url).protocol)) return "Invalid source URL"; } catch { return "Invalid source URL"; }
+  }
   if (payload.official_source_url) {
     try {
       const source = new URL(payload.official_source_url);
