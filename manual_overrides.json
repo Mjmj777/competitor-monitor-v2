@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-02T07:42:57.054441+00:00",
+  "updated_at": "2026-12-02T08:48:59.166530+00:00",
   "site_preferences": {
     "home_layout": "classic",
     "updated_at": "2026-08-29T18:38:38.649282+00:00",
@@ -3088,6 +3088,38 @@
       "review_request_id": "import-local-20261202T074257",
       "manual_override": true,
       "review_approved": true
+    },
+    "social-campaign:barq:b241d0bc12fb1c7a": {
+      "review_decision": "edit_item",
+      "reviewed_by": "admin",
+      "reviewed_at": "2026-12-02T08:48:59.166530+00:00",
+      "review_request_id": "23479f4e-1ddd-48e8-9632-345d6b89dcef",
+      "manual_override": true,
+      "title": "Get a SAR 150 shopping voucher for every SAR 1000 spent",
+      "summary": "كل 1,000 ريال تدفعها بفيزا برق، تجيك مقابلها قسيمة شرائية بقيمة 150 ريال⚡️ — barq | برق (@barq) Nov 22, 2026",
+      "mechanic": "",
+      "eligibility": "",
+      "terms_note": "",
+      "snippet": "كل 1,000 ريال تدفعها بفيزا برق، تجيك مقابلها قسيمة شرائية بقيمة 150 ريال⚡️ — barq | برق (@barq) Nov 22, 2026",
+      "content_type": "campaign",
+      "suggested_record_type": "campaign",
+      "campaign_category": "other",
+      "primary_category": "other",
+      "categories": [
+        "other"
+      ],
+      "start_date": "2026-11-18T00:00:00+00:00",
+      "end_date": "2026-11-30T00:00:00+00:00",
+      "official_campaign_page_url": "",
+      "primary_official_source_url": "https://m.facebook.com/usebarq/posts/pfbid02TiaeSC8o7UgCp7tmE5wLcCBatcVnWGgXWKGdGsUDP6DtX5uuQAoBB92SDicAbMSSl",
+      "link": "https://m.facebook.com/usebarq/posts/pfbid02TiaeSC8o7UgCp7tmE5wLcCBatcVnWGgXWKGdGsUDP6DtX5uuQAoBB92SDicAbMSSl",
+      "social_links": {
+        "x": "https://x.com/barq/status/2124497272415084883",
+        "facebook": "https://m.facebook.com/usebarq/posts/pfbid02TiaeSC8o7UgCp7tmE5wLcCBatcVnWGgXWKGdGsUDP6DtX5uuQAoBB92SDicAbMSSl"
+      },
+      "review_required": false,
+      "review_reasons": [],
+      "review_approved": true
     }
   },
   "new_items": [
@@ -3651,6 +3683,17 @@
         "campaign:tiqmo:1",
         "campaign:barq:6"
       ]
+    },
+    {
+      "request_id": "23479f4e-1ddd-48e8-9632-345d6b89dcef",
+      "reviewed_at": "2026-12-02T08:48:59.166530+00:00",
+      "reviewed_by": "admin",
+      "action": "edit_item",
+      "item_ids": [
+        "social-campaign:barq:b241d0bc12fb1c7a"
+      ],
+      "campaign_id": null,
+      "record_ids": []
     }
   ]
 }
