@@ -767,7 +767,13 @@ def tiqmo_api_items(competitor: dict[str, Any], source: dict[str, Any], config: 
     except Exception as exc:
         payloads, transport = {}, "error"
         status["error"] = clean(f"{type(exc).__name__}: {exc}", 300)
-    primary = payloads.get("en") or next(iter(payloads.values()), None)
+    # Record ids come from the English popup titles (as the modal capture did), so an
+    # Arabic-only answer would create duplicate campaigns: require English.
+    primary = payloads.get("en")
+    if isinstance(primary, dict) and not isinstance(primary.get("layout"), list):
+        primary = None
+    if primary is None and payloads:
+        status["error"] = status["error"] or "English CMS payload missing (Arabic only)"
     if not isinstance(primary, dict) or not isinstance(primary.get("layout"), list):
         print(f"[tiqmo cms] unavailable ({status['error'] or 'no JSON'}); falling back to modal capture")
         rows, modal_status = tiqmo_modal_items(competitor, source, config, checked)
@@ -775,7 +781,7 @@ def tiqmo_api_items(competitor: dict[str, Any], source: dict[str, Any], config: 
         return rows, modal_status
     status["cms_transport"] = transport
     status["cms_updated_at"] = clean(primary.get("updatedAt"), 60) or None
-    secondary = payloads.get("ar") if primary is payloads.get("en") else None
+    secondary = payloads.get("ar")
 
     groups = [("campaignBlock", "campaign", "tiqmo Campaigns"), ("offerBlock", "merchant_offer", "tiqmo Offers")]
     rows: list[dict[str, Any]] = []

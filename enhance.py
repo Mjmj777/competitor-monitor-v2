@@ -1323,7 +1323,7 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
                 host_failures[host]+=1
                 detail_status["error"]=cached["error"]
                 detail_status["last_success_at"]=cached.get("last_success_at")
-            print(f"[DETAIL {checks}/{max_checks}] {'ok' if detail_status.get('success') else 'failed'} · {item.get('competitor_id')}",flush=True)
+            print(f"[DETAIL {checks}/{max_checks}] {'ok' if detail_status.get('success') else 'failed'} · {item.get('competitor_id')}"+("" if detail_status.get("success") else f" · {clean(detail_status.get('error'),160)}"),flush=True)
             new_status.append(detail_status)
 
         ex=cached.get("extracted") or {}
