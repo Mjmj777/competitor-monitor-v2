@@ -59,12 +59,14 @@ jobs:
           node tests/worker_review_test.mjs
           node tests/worker_assets_test.mjs
           node tests/worker_security_test.mjs
+          node tests/worker_relay_test.mjs
           python tests/classification_regression_test.py
           python tests/review_apply_test.py
           python tests/dedup_safety_test.py
           python tests/parser_card_scope_test.py
           python tests/social_intake_test.py
           python tests/sitemap_robots_test.py
+          python tests/relay_test.py
           python tests/alinma_dedup_hotfix_test.py
 
       - name: Pre-flight checks
@@ -78,11 +80,16 @@ jobs:
           cp data.json shadow-out/baseline-data.json
 
       - name: Collect (live sites)
+        env:
+          CM_RELAY_URL: https://competitor-monitors.com
+          CM_RELAY_TOKEN: ${{ secrets.CM_RELAY_TOKEN }}
         run: python monitor.py --competitor all --request-id "shadow-${{ github.run_id }}"
 
       - name: Enhance (AI disabled by config)
         env:
           PYTHONUNBUFFERED: "1"
+          CM_RELAY_URL: https://competitor-monitors.com
+          CM_RELAY_TOKEN: ${{ secrets.CM_RELAY_TOKEN }}
         run: python enhance.py --competitor all
 
       - name: Post-flight checks (recorded, does not stop the report)

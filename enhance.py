@@ -10,6 +10,8 @@ import requests
 from bs4 import BeautifulSoup
 from dateutil import parser as dateparser
 from requests.adapters import HTTPAdapter
+
+import relay
 from urllib3.util.retry import Retry
 
 import robots_policy
@@ -1126,6 +1128,7 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
     session=requests.Session(); session.headers.update({"User-Agent":USER_AGENT,"Accept-Language":"en,ar;q=0.9"})
     retry=Retry(total=retries,connect=retries,read=0,backoff_factor=.3,status_forcelist=[429,500,502,503,504],allowed_methods=["GET"])
     session.mount("https://",HTTPAdapter(max_retries=retry));session.mount("http://",HTTPAdapter(max_retries=retry))
+    relay.install(session,retry)
 
     candidates=[]
     for item in data.get("items",[]):
