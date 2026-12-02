@@ -1117,6 +1117,64 @@ def is_own_login_shell(extracted):
     text=" ".join(str(extracted.get(k) or "") for k in ("title","summary","evidence_snapshot")).casefold()
     return any(marker in text for marker in OWN_SHELL_MARKERS)
 
+def retire_removed_official_pages(data,state,config):
+    """End an official offer only when two independent checks agree it is gone.
+
+    1. Its official page answered 404/410 on at least `removed_page_min_checks`
+       consecutive checks spread over `removed_page_min_hours` (one failed request
+       is never enough), and the listing no longer shows it.
+    2. No social post about it (linked, suggested or related) was published in the
+       last `removed_page_social_days` days.
+    No end date is invented: the record keeps its stated dates and is marked
+    `ended_reason=official_page_removed`. If the page comes back, the 404 count
+    resets and the record is active again on the next run.
+    """
+    settings=config.get("settings") or {}
+    min_checks=max(2,int(settings.get("removed_page_min_checks",2)))
+    min_hours=float(settings.get("removed_page_min_hours",20))
+    social_days=int(settings.get("removed_page_social_days",30))
+    listed_hours=float(settings.get("removed_page_listing_grace_hours",6))
+    cache=state.get("detail_cache") or {}
+    current=now();social_cutoff=current-timedelta(days=social_days)
+    items=data.get("items",[])
+    recent_social=defaultdict(list)
+    for post in items:
+        if post.get("source_type")!="social":continue
+        published=dt(post.get("published_at") or post.get("first_seen"))
+        if not published or published<social_cutoff:continue
+        for key in ("campaign_id","suggested_campaign_id","duplicate_candidate_id"):
+            if post.get(key):recent_social[post.get(key)].append(post.get("id"))
+    retired=[];kept_by_social=[]
+    for row in items:
+        if row.get("source_type")!="website" or row.get("content_type") not in {"campaign","merchant_offer"}:continue
+        if row.get("ended_reason")=="official_page_removed" and not (cache.get(row.get("id")) or {}).get("not_found_count"):
+            row.pop("ended_reason",None);row.pop("ended_detected_at",None)
+        if row.get("active") is False:continue
+        entry=cache.get(row.get("id")) or {}
+        count=int(entry.get("not_found_count") or 0)
+        first,last=dt(entry.get("not_found_first_at")),dt(entry.get("not_found_last_at"))
+        if count<min_checks or not first or not last or (last-first).total_seconds()<min_hours*3600:continue
+        seen=dt(row.get("last_seen"))
+        if seen and (current-seen).total_seconds()<listed_hours*3600:continue
+        social=list(recent_social.get(row.get("id"),[]))
+        social+=[p.get("link") for p in (row.get("linked_posts") or []) if isinstance(p,dict) and (dt(p.get("published_at")) or datetime.min.replace(tzinfo=timezone.utc))>=social_cutoff]
+        if social:
+            kept_by_social.append(row.get("id"));continue
+        row["active"]=False
+        row["current_status"]="Expired"  # same label the dashboard uses for ended offers
+        row["ended_reason"]="official_page_removed"
+        row["ended_detected_at"]=row.get("ended_detected_at") or iso(current)
+        row["source_verification"]={**(row.get("source_verification") or {}),"status":"page_removed","checked_at":entry.get("not_found_last_at"),
+            "error":f"official page answered 404/410 on {count} checks since {entry.get('not_found_first_at')}; no social post in {social_days} days"}
+        append_change(row,"official_page_removed")
+        retired.append(row.get("id"))
+    data["removed_page_retirement"]={"retired":len(retired),"kept_by_recent_social":len(kept_by_social),
+        "rule":{"min_checks":min_checks,"min_hours":min_hours,"social_days":social_days},"at":iso(current),"ids":retired[:100]}
+    if retired or kept_by_social:
+        print(f"[REMOVED PAGES] ended {len(retired)} offer(s) whose official page is gone and no recent social post exists; kept {len(kept_by_social)} with recent social posts",flush=True)
+    return len(retired)
+
+
 def verify_details(data,state,config,overrides,competitor_filter=None):
     cache=state.setdefault("detail_cache",{})
     purged=[key for key,entry in cache.items() if isinstance(entry,dict) and is_own_login_shell(entry.get("extracted"))]
@@ -1312,12 +1370,19 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
                 if old_hash and old_hash!=ex.get("content_hash"):
                     append_change(item,"source_content_changed")
             except Exception as exc:
+                status_code=getattr(getattr(exc,"response",None),"status_code",None)
+                not_found=status_code in {404,410}
                 cached={
                     **cached,
                     "checked_at":iso(current),
                     "success":False,
                     "url":url,
                     "error":clean(f"{type(exc).__name__}: {exc}",500),
+                    # Consecutive "page removed" answers, for the double check in
+                    # retire_removed_official_pages(); any other answer resets them.
+                    "not_found_count":(int(cached.get("not_found_count") or 0)+1) if not_found else 0,
+                    "not_found_first_at":(cached.get("not_found_first_at") or iso(current)) if not_found else None,
+                    "not_found_last_at":iso(current) if not_found else None,
                 }
                 cache[item["id"]]=cached
                 host_failures[host]+=1
@@ -3263,6 +3328,7 @@ def main():
     # The classifiers above re-promote verified pages; sitemap discoveries stay held.
     scan_summary["sitemap_discoveries_held"]+=hold_sitemap_discoveries(data)
     finalize_counted_statuses(data,overrides,config)
+    retire_removed_official_pages(data,state,config)
     recompute_social_analytics(data)
     ensure_campaign_start_dates(data)
     sanitize_campaign_media(data)
