@@ -476,7 +476,9 @@
           "parser": "tiqmo",
           "browser_fallback": true,
           "browser_fallback_below_items": 1,
-          "discovery_mode": "modal",
+          "discovery_mode": "cms_api",
+          "cms_api_url": "https://tiqmo.com/localapi/api/pages/6",
+          "cms_locales": ["en", "ar"],
           "modal_cta_text": [
             "LEARN MORE",
             "View details",

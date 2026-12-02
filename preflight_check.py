@@ -9,7 +9,7 @@ def fail(msg): ERRORS.append(msg)
 
 required=[
     'index.html','competitor.html','item.html','review.html','monitor.py','enhance.py','apply_review.py','export_excel.py','preflight_check.py','postflight_check.py','config.json','requirements.txt','cloudflare-worker.js','robots_policy.py',
-    'competitor_campaigns_template.xlsx','inventory.json','manual_overrides.json','wrangler.toml','.github/workflows/monitor.yml','.github/workflows/review.yml','assets/common.js','assets/index.js','assets/competitor.js','assets/item.js','assets/review.js','assets/styles.css','tests/chart_renderer_test.mjs','tests/worker_refresh_test.mjs','tests/worker_review_test.mjs','tests/worker_assets_test.mjs','tests/worker_security_test.mjs','tests/classification_regression_test.py','tests/review_apply_test.py','tests/dedup_safety_test.py','tests/parser_card_scope_test.py','tests/social_intake_test.py','tests/sitemap_robots_test.py','tests/worker_relay_test.mjs','tests/relay_test.py','relay.py'
+    'competitor_campaigns_template.xlsx','inventory.json','manual_overrides.json','wrangler.toml','.github/workflows/monitor.yml','.github/workflows/review.yml','assets/common.js','assets/index.js','assets/competitor.js','assets/item.js','assets/review.js','assets/styles.css','tests/chart_renderer_test.mjs','tests/worker_refresh_test.mjs','tests/worker_review_test.mjs','tests/worker_assets_test.mjs','tests/worker_security_test.mjs','tests/classification_regression_test.py','tests/review_apply_test.py','tests/dedup_safety_test.py','tests/parser_card_scope_test.py','tests/social_intake_test.py','tests/sitemap_robots_test.py','tests/worker_relay_test.mjs','tests/relay_test.py','tests/tiqmo_cms_test.py','tests/fixtures/tiqmo_cms_page6.json','relay.py'
 ]
 for name in required:
     if not (BASE/name).exists(): fail(f'Missing required file: {name}')
@@ -44,7 +44,7 @@ try:
         sites=c.get('website_sources',[])
         if not sites: fail(f"{c.get('id')}: missing official website source")
         for s in sites:
-            if s.get('discovery_mode') not in {'modal','single_page'} and not s.get('require_detail_link',False): fail(f"{c.get('id')}: website source must require a detail link unless it uses verified modal/single-page discovery")
+            if s.get('discovery_mode') not in {'modal','single_page','cms_api'} and not s.get('require_detail_link',False): fail(f"{c.get('id')}: website source must require a detail link unless it uses verified modal/single-page discovery")
             urls.append(s.get('url'))
         urls.extend(feeds.values())
     if len(urls)!=31: fail(f'Expected 31 discovery sources, found {len(urls)}')
@@ -62,7 +62,8 @@ try:
     tiq=next((c for c in config.get('competitors',[]) if c.get('id')=='tiqmo'),None)
     if tiq:
         tsrc=(tiq.get('website_sources') or [{}])[0]
-        if tsrc.get('discovery_mode')!='modal': fail('tiqmo source must use modal discovery')
+        if tsrc.get('discovery_mode') not in {'modal','cms_api'}: fail('tiqmo source must use official CMS or modal discovery')
+        if tsrc.get('discovery_mode')=='cms_api' and not str(tsrc.get('cms_api_url','')).startswith('https://tiqmo.com/localapi/'): fail('tiqmo CMS discovery must read the official tiqmo.com CMS endpoint')
         if tsrc.get('require_detail_link'): fail('tiqmo modal source must not require a separate detail URL')
         if '/en/offers' not in str(tsrc.get('url','')): fail('tiqmo modal parser must use the English official offers page')
     mob=next((c for c in config.get('competitors',[]) if c.get('id')=='mobily-pay'),None)
