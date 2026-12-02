@@ -70,6 +70,7 @@ jobs:
           python tests/tiqmo_cms_test.py
           python tests/partial_refresh_test.py
           python tests/login_shell_test.py
+          python tests/removed_page_test.py
           python tests/alinma_dedup_hotfix_test.py
 
       - name: Pre-flight checks
