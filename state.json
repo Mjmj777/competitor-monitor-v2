@@ -439675,7 +439675,7 @@
     }
   },
   "ai_cache": {},
-  "updated_at": "2026-12-02T08:49:47.393287+00:00",
+  "updated_at": "2026-12-02T11:10:27.396575+00:00",
   "ai_classification_cache": {
     "post:alinma-pay:facebook:342fb820cfeedf68ae83": {
       "content_key": "b7909a066e1ce27745e0337d",
@@ -459249,11 +459249,11 @@
     "detected:mobily-pay:afbb7f6be77019cf434f": {
       "competitor_id": "mobily-pay",
       "title": "Transfer Internationally and Win Grand Prizes",
-      "campaign_category": "other",
+      "campaign_category": "remittance",
       "mechanic": null,
       "eligibility": null,
       "terms_note": null,
-      "start_date": "2025-02-01T00:00:00+00:00",
+      "start_date": "2026-09-30T00:00:00+00:00",
       "end_date": "2027-01-03T00:00:00+00:00",
       "offer_values": [
         "SAR 100,000,",
@@ -459263,7 +459263,7 @@
       "corridors": [],
       "current_status": "Active",
       "active": true,
-      "market_launch_date": "2025-02-01T00:00:00+00:00",
+      "market_launch_date": "2026-09-30T00:00:00+00:00",
       "market_date_basis": "official_start_date",
       "market_last_changed": null,
       "market_expiry_date": null
@@ -459309,27 +459309,6 @@
       "market_date_basis": "first_official_campaign_post",
       "market_last_changed": null,
       "market_expiry_date": null
-    },
-    "social-campaign:barq:b241d0bc12fb1c7a": {
-      "competitor_id": "barq",
-      "title": "Get a SAR 150 shopping voucher for every SAR 1000 spent",
-      "campaign_category": "other",
-      "mechanic": "",
-      "eligibility": "",
-      "terms_note": "",
-      "start_date": "2026-11-18T00:00:00+00:00",
-      "end_date": "2026-11-30T00:00:00+00:00",
-      "offer_values": [
-        "num:1000",
-        "num:150"
-      ],
-      "corridors": null,
-      "current_status": "Expired",
-      "active": false,
-      "market_launch_date": "2026-11-18T00:00:00+00:00",
-      "market_date_basis": "first_official_campaign_post",
-      "market_last_changed": null,
-      "market_expiry_date": "2026-11-30T00:00:00+00:00"
     },
     "campaign:barq:1": {
       "competitor_id": "barq",
@@ -459886,6 +459865,27 @@
       "market_last_changed": null,
       "market_expiry_date": "2026-08-31T00:00:00+00:00"
     },
+    "social-campaign:barq:b241d0bc12fb1c7a": {
+      "competitor_id": "barq",
+      "title": "Get a SAR 150 shopping voucher for every SAR 1000 spent",
+      "campaign_category": "other",
+      "mechanic": "",
+      "eligibility": "",
+      "terms_note": "",
+      "start_date": "2026-11-18T00:00:00+00:00",
+      "end_date": "2026-11-30T00:00:00+00:00",
+      "offer_values": [
+        "num:1000",
+        "num:150"
+      ],
+      "corridors": null,
+      "current_status": "Expired",
+      "active": false,
+      "market_launch_date": "2026-11-18T00:00:00+00:00",
+      "market_date_basis": "first_official_campaign_post",
+      "market_last_changed": null,
+      "market_expiry_date": "2026-11-30T00:00:00+00:00"
+    },
     "social-campaign:mobily-pay:90d5a293f27ad11c": {
       "competitor_id": "mobily-pay",
       "title": "من خبر الفوز إلى استلام البيت!",
@@ -459965,24 +459965,6 @@
       "market_last_changed": null,
       "market_expiry_date": null
     },
-    "social-campaign:mobily-pay:44c4b53b504a6749": {
-      "competitor_id": "mobily-pay",
-      "title": "فاجأنا أول فائز بالبيت وردة الفعل ما كانت نفس ما توقعناها تتوقعون الصدمة نسّته التعبير؟",
-      "campaign_category": "engagement",
-      "mechanic": null,
-      "eligibility": null,
-      "terms_note": null,
-      "start_date": "2026-10-26T00:00:00+00:00",
-      "end_date": null,
-      "offer_values": [],
-      "corridors": null,
-      "current_status": "Expired",
-      "active": false,
-      "market_launch_date": "2026-10-26T00:00:00+00:00",
-      "market_date_basis": "first_official_campaign_post",
-      "market_last_changed": null,
-      "market_expiry_date": null
-    },
     "social-campaign:urpay:b43cf6619f826f8b": {
       "competitor_id": "urpay",
       "title": "كمّل إطلالتك بنظارة جديدة من Eyewa بخصم 20% عند استخدام بطاقات urpay",
@@ -459995,6 +459977,24 @@
       "offer_values": [
         "pct:20"
       ],
+      "corridors": null,
+      "current_status": "Expired",
+      "active": false,
+      "market_launch_date": "2026-10-26T00:00:00+00:00",
+      "market_date_basis": "first_official_campaign_post",
+      "market_last_changed": null,
+      "market_expiry_date": null
+    },
+    "social-campaign:mobily-pay:44c4b53b504a6749": {
+      "competitor_id": "mobily-pay",
+      "title": "فاجأنا أول فائز بالبيت وردة الفعل ما كانت نفس ما توقعناها تتوقعون الصدمة نسّته التعبير؟",
+      "campaign_category": "engagement",
+      "mechanic": null,
+      "eligibility": null,
+      "terms_note": null,
+      "start_date": "2026-10-26T00:00:00+00:00",
+      "end_date": null,
+      "offer_values": [],
       "corridors": null,
       "current_status": "Expired",
       "active": false,
@@ -460037,6 +460037,26 @@
       "current_status": "Expired",
       "active": false,
       "market_launch_date": "2026-10-17T00:00:00+00:00",
+      "market_date_basis": "first_official_campaign_post",
+      "market_last_changed": null,
+      "market_expiry_date": null
+    },
+    "social-campaign:mobily-pay:33a184ad28deca3c": {
+      "competitor_id": "mobily-pay",
+      "title": "وفّر أكثر مع شي إن 2% كاش باك وبدون رسوم استخدم الكود",
+      "campaign_category": "card",
+      "mechanic": null,
+      "eligibility": null,
+      "terms_note": null,
+      "start_date": "2026-09-27T00:00:00+00:00",
+      "end_date": null,
+      "offer_values": [
+        "pct:2"
+      ],
+      "corridors": null,
+      "current_status": "Expired",
+      "active": false,
+      "market_launch_date": "2026-09-27T00:00:00+00:00",
       "market_date_basis": "first_official_campaign_post",
       "market_last_changed": null,
       "market_expiry_date": null
@@ -460139,6 +460159,26 @@
       "current_status": "Expired",
       "active": false,
       "market_launch_date": "2026-09-21T00:00:00+00:00",
+      "market_date_basis": "first_official_campaign_post",
+      "market_last_changed": null,
+      "market_expiry_date": null
+    },
+    "social-campaign:mobily-pay:671ae64843b1311a": {
+      "competitor_id": "mobily-pay",
+      "title": "الآيفون صار لهم، والجاي يمكن لك أعد إصدار بطاقتك وادخل السحب",
+      "campaign_category": "engagement",
+      "mechanic": null,
+      "eligibility": null,
+      "terms_note": null,
+      "start_date": "2026-08-11T00:00:00+00:00",
+      "end_date": null,
+      "offer_values": [
+        "num:2087207444803973376"
+      ],
+      "corridors": null,
+      "current_status": "Expired",
+      "active": false,
+      "market_launch_date": "2026-08-11T00:00:00+00:00",
       "market_date_basis": "first_official_campaign_post",
       "market_last_changed": null,
       "market_expiry_date": null
@@ -460255,26 +460295,6 @@
       "market_last_changed": null,
       "market_expiry_date": null
     },
-    "social-campaign:mobily-pay:671ae64843b1311a": {
-      "competitor_id": "mobily-pay",
-      "title": "الآيفون صار لهم، والجاي يمكن لك أعد إصدار بطاقتك وادخل السحب",
-      "campaign_category": "engagement",
-      "mechanic": null,
-      "eligibility": null,
-      "terms_note": null,
-      "start_date": "2026-08-11T00:00:00+00:00",
-      "end_date": null,
-      "offer_values": [
-        "num:2087207444803973376"
-      ],
-      "corridors": null,
-      "current_status": "Expired",
-      "active": false,
-      "market_launch_date": "2026-08-11T00:00:00+00:00",
-      "market_date_basis": "first_official_campaign_post",
-      "market_last_changed": null,
-      "market_expiry_date": null
-    },
     "social-campaign:mobily-pay:d4c500f77768d498": {
       "competitor_id": "mobily-pay",
       "title": "​بطاقتك معك وين ما رحت تعطيك حتى 2% كاش باك و #الرسوم_علينا​",
@@ -460307,6 +460327,24 @@
       "offer_values": [
         "pct:10"
       ],
+      "corridors": null,
+      "current_status": "Expired",
+      "active": false,
+      "market_launch_date": "2026-08-24T00:00:00+00:00",
+      "market_date_basis": "first_official_campaign_post",
+      "market_last_changed": null,
+      "market_expiry_date": null
+    },
+    "social-campaign:mobily-pay:e207f2728634184d": {
+      "competitor_id": "mobily-pay",
+      "title": "اختيارات أكثر و كاش باك أعلى و عملياتك الدولية بدون رسوم",
+      "campaign_category": "other",
+      "mechanic": null,
+      "eligibility": null,
+      "terms_note": null,
+      "start_date": "2026-08-24T00:00:00+00:00",
+      "end_date": null,
+      "offer_values": [],
       "corridors": null,
       "current_status": "Expired",
       "active": false,
@@ -460534,51 +460572,13 @@
       "market_date_basis": "official_start_date",
       "market_last_changed": null,
       "market_expiry_date": "2026-08-05T00:00:00+00:00"
-    },
-    "social-campaign:mobily-pay:e207f2728634184d": {
-      "competitor_id": "mobily-pay",
-      "title": "اختيارات أكثر و كاش باك أعلى و عملياتك الدولية بدون رسوم",
-      "campaign_category": "other",
-      "mechanic": null,
-      "eligibility": null,
-      "terms_note": null,
-      "start_date": "2026-08-24T00:00:00+00:00",
-      "end_date": null,
-      "offer_values": [],
-      "corridors": null,
-      "current_status": "Expired",
-      "active": false,
-      "market_launch_date": "2026-08-24T00:00:00+00:00",
-      "market_date_basis": "first_official_campaign_post",
-      "market_last_changed": null,
-      "market_expiry_date": null
-    },
-    "social-campaign:mobily-pay:33a184ad28deca3c": {
-      "competitor_id": "mobily-pay",
-      "title": "وفّر أكثر مع شي إن 2% كاش باك وبدون رسوم استخدم الكود",
-      "campaign_category": "card",
-      "mechanic": null,
-      "eligibility": null,
-      "terms_note": null,
-      "start_date": "2026-09-27T00:00:00+00:00",
-      "end_date": null,
-      "offer_values": [
-        "pct:2"
-      ],
-      "corridors": null,
-      "current_status": "Expired",
-      "active": false,
-      "market_launch_date": "2026-09-27T00:00:00+00:00",
-      "market_date_basis": "first_official_campaign_post",
-      "market_last_changed": null,
-      "market_expiry_date": null
     }
   },
   "ai_summary": {
     "executive_view": "20 verified active campaigns are tracked across 6 competitors. Inventory coverage was corrected after source verification; that administrative adjustment is excluded from recent market developments.",
     "key_developments": [
-      "barq — Get a SAR 150 shopping voucher for every SAR 1000 spent expired on 30 Nov 2026.",
-      "Mobily Pay — Cashback and Miles expired on 30 Nov 2026."
+      "Mobily Pay — Cashback and Miles expired on 30 Nov 2026.",
+      "barq — Get a SAR 150 shopping voucher for every SAR 1000 spent expired on 30 Nov 2026."
     ],
     "management_attention": [
       "Recent verified activity includes a fee or cashback mechanic from Mobily Pay; assess potential pricing pressure before treating it as a broader market trend."
@@ -460586,54 +460586,23 @@
     "recommended_actions": [
       "No immediate management action is required; continue routine monitoring for verified market events."
     ],
-    "portfolio_insight": "Card (8) and Remittance (7) account for 75% of the verified active campaign portfolio.",
+    "portfolio_insight": "Remittance (8) and Card (8) account for 80% of the verified active campaign portfolio.",
     "market_window_days": 7,
     "generated_by": "management-rules-v2",
-    "generated_at": "2026-12-02T08:49:47.393262+00:00"
+    "generated_at": "2026-12-02T11:10:27.396569+00:00"
   },
   "authoritative_delta": {
-    "added": [
-      "social-campaign:mobily-pay:e207f2728634184d",
-      "social-campaign:mobily-pay:33a184ad28deca3c"
-    ],
-    "removed": [
-      "detected:mobily-pay:f2953c8559c1e8fb8c5f",
-      "social-campaign:mobily-pay:746b4b9dc15bcf62",
-      "social-campaign:alinma-pay:424b0b7ee56bbd2c",
-      "social-campaign:urpay:ef956796e2f5daee",
-      "social-campaign:urpay:974cbf574f0a70df",
-      "social-campaign:stc-bank:af8b5aef6cc7e03e"
-    ],
+    "added": [],
+    "removed": [],
     "changed": [
       {
         "id": "detected:mobily-pay:afbb7f6be77019cf434f",
         "fields": [
+          "campaign_category",
           "start_date",
           "market_launch_date"
         ],
         "before": {
-          "competitor_id": "mobily-pay",
-          "title": "Transfer Internationally and Win Grand Prizes",
-          "campaign_category": "other",
-          "mechanic": null,
-          "eligibility": null,
-          "terms_note": null,
-          "start_date": "2026-09-30T00:00:00+00:00",
-          "end_date": "2027-01-03T00:00:00+00:00",
-          "offer_values": [
-            "SAR 100,000,",
-            "SAR 70,000",
-            "Up to SAR 70,000"
-          ],
-          "corridors": [],
-          "current_status": "Active",
-          "active": true,
-          "market_launch_date": "2026-09-30T00:00:00+00:00",
-          "market_date_basis": "official_start_date",
-          "market_last_changed": null,
-          "market_expiry_date": null
-        },
-        "after": {
           "competitor_id": "mobily-pay",
           "title": "Transfer Internationally and Win Grand Prizes",
           "campaign_category": "other",
@@ -460654,106 +460623,28 @@
           "market_date_basis": "official_start_date",
           "market_last_changed": null,
           "market_expiry_date": null
-        }
-      },
-      {
-        "id": "social-campaign:urpay:b43cf6619f826f8b",
-        "fields": [
-          "title"
-        ],
-        "before": {
-          "competitor_id": "urpay",
-          "title": "مقاضي البيت لها حساب ومع #الأسبوع_الأزرق حتى الحساب له مكسب استرداد نقدي 20% على مشترياتك من تطبيق الدانوب عند استخ...",
-          "campaign_category": "card",
-          "mechanic": null,
-          "eligibility": null,
-          "terms_note": null,
-          "start_date": "2026-10-26T00:00:00+00:00",
-          "end_date": null,
-          "offer_values": [
-            "pct:20"
-          ],
-          "corridors": null,
-          "current_status": "Expired",
-          "active": false,
-          "market_launch_date": "2026-10-26T00:00:00+00:00",
-          "market_date_basis": "first_official_campaign_post",
-          "market_last_changed": null,
-          "market_expiry_date": null
         },
         "after": {
-          "competitor_id": "urpay",
-          "title": "كمّل إطلالتك بنظارة جديدة من Eyewa بخصم 20% عند استخدام بطاقات urpay",
-          "campaign_category": "card",
+          "competitor_id": "mobily-pay",
+          "title": "Transfer Internationally and Win Grand Prizes",
+          "campaign_category": "remittance",
           "mechanic": null,
           "eligibility": null,
           "terms_note": null,
-          "start_date": "2026-10-26T00:00:00+00:00",
-          "end_date": null,
+          "start_date": "2026-09-30T00:00:00+00:00",
+          "end_date": "2027-01-03T00:00:00+00:00",
           "offer_values": [
-            "pct:20"
+            "SAR 100,000,",
+            "SAR 70,000",
+            "Up to SAR 70,000"
           ],
-          "corridors": null,
-          "current_status": "Expired",
-          "active": false,
-          "market_launch_date": "2026-10-26T00:00:00+00:00",
-          "market_date_basis": "first_official_campaign_post",
-          "market_last_changed": null,
-          "market_expiry_date": null
-        }
-      },
-      {
-        "id": "social-campaign:barq:b241d0bc12fb1c7a",
-        "fields": [
-          "mechanic",
-          "eligibility",
-          "terms_note",
-          "end_date",
-          "current_status",
-          "active",
-          "market_expiry_date"
-        ],
-        "before": {
-          "competitor_id": "barq",
-          "title": "Get a SAR 150 shopping voucher for every SAR 1000 spent",
-          "campaign_category": "other",
-          "mechanic": null,
-          "eligibility": null,
-          "terms_note": null,
-          "start_date": "2026-11-18T00:00:00+00:00",
-          "end_date": null,
-          "offer_values": [
-            "num:1000",
-            "num:150"
-          ],
-          "corridors": null,
-          "current_status": "End Date Not Stated",
+          "corridors": [],
+          "current_status": "Active",
           "active": true,
-          "market_launch_date": "2026-11-18T00:00:00+00:00",
-          "market_date_basis": "first_official_campaign_post",
+          "market_launch_date": "2026-09-30T00:00:00+00:00",
+          "market_date_basis": "official_start_date",
           "market_last_changed": null,
           "market_expiry_date": null
-        },
-        "after": {
-          "competitor_id": "barq",
-          "title": "Get a SAR 150 shopping voucher for every SAR 1000 spent",
-          "campaign_category": "other",
-          "mechanic": "",
-          "eligibility": "",
-          "terms_note": "",
-          "start_date": "2026-11-18T00:00:00+00:00",
-          "end_date": "2026-11-30T00:00:00+00:00",
-          "offer_values": [
-            "num:1000",
-            "num:150"
-          ],
-          "corridors": null,
-          "current_status": "Expired",
-          "active": false,
-          "market_launch_date": "2026-11-18T00:00:00+00:00",
-          "market_date_basis": "first_official_campaign_post",
-          "market_last_changed": null,
-          "market_expiry_date": "2026-11-30T00:00:00+00:00"
         }
       }
     ],
@@ -460762,11 +460653,11 @@
     "market_updates": [],
     "market_expiries": [
       {
-        "id": "social-campaign:barq:b241d0bc12fb1c7a",
+        "id": "detected:mobily-pay:0b7c12482e40706982b4",
         "at": "2026-11-30T00:00:00+00:00"
       },
       {
-        "id": "detected:mobily-pay:0b7c12482e40706982b4",
+        "id": "social-campaign:barq:b241d0bc12fb1c7a",
         "at": "2026-11-30T00:00:00+00:00"
       }
     ],
@@ -460776,78 +460667,13 @@
       {
         "id": "detected:mobily-pay:afbb7f6be77019cf434f",
         "fields": [
+          "campaign_category",
           "start_date",
           "market_launch_date"
         ]
-      },
-      {
-        "id": "social-campaign:urpay:b43cf6619f826f8b",
-        "fields": [
-          "title"
-        ]
-      },
-      {
-        "id": "social-campaign:barq:b241d0bc12fb1c7a",
-        "fields": [
-          "mechanic",
-          "eligibility",
-          "terms_note",
-          "end_date",
-          "current_status",
-          "active",
-          "market_expiry_date"
-        ]
-      },
-      {
-        "id": "social-campaign:mobily-pay:e207f2728634184d",
-        "fields": [
-          "record_added"
-        ]
-      },
-      {
-        "id": "social-campaign:mobily-pay:33a184ad28deca3c",
-        "fields": [
-          "record_added"
-        ]
-      },
-      {
-        "id": "detected:mobily-pay:f2953c8559c1e8fb8c5f",
-        "fields": [
-          "record_removed"
-        ]
-      },
-      {
-        "id": "social-campaign:mobily-pay:746b4b9dc15bcf62",
-        "fields": [
-          "record_removed"
-        ]
-      },
-      {
-        "id": "social-campaign:alinma-pay:424b0b7ee56bbd2c",
-        "fields": [
-          "record_removed"
-        ]
-      },
-      {
-        "id": "social-campaign:urpay:ef956796e2f5daee",
-        "fields": [
-          "record_removed"
-        ]
-      },
-      {
-        "id": "social-campaign:urpay:974cbf574f0a70df",
-        "fields": [
-          "record_removed"
-        ]
-      },
-      {
-        "id": "social-campaign:stc-bank:af8b5aef6cc7e03e",
-        "fields": [
-          "record_removed"
-        ]
       }
     ],
-    "inventory_adjustment_count": 11,
+    "inventory_adjustment_count": 1,
     "new_event_detected": false,
     "material": true,
     "window_days": 7
@@ -461102,7 +460928,7 @@
       "at": "2026-11-05T11:49:48.306018+00:00"
     }
   },
-  "summary_snapshot_at": "2026-12-02T08:49:47.393287+00:00",
+  "summary_snapshot_at": "2026-12-02T11:10:27.396575+00:00",
   "sitemap_cache": {
     "sitemap:stc-bank:offers": {
       "fetched_at": "2026-12-02T05:03:19.134964+00:00",

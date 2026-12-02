@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-02T10:56:50.751514+00:00",
+  "updated_at": "2026-12-02T11:09:58.668671+00:00",
   "site_preferences": {
     "home_layout": "classic",
     "updated_at": "2026-08-29T18:38:38.649282+00:00",
@@ -3092,8 +3092,8 @@
     "social-campaign:barq:b241d0bc12fb1c7a": {
       "review_decision": "edit_item",
       "reviewed_by": "admin",
-      "reviewed_at": "2026-12-02T08:48:59.166530+00:00",
-      "review_request_id": "23479f4e-1ddd-48e8-9632-345d6b89dcef",
+      "reviewed_at": "2026-12-02T11:09:58.668671+00:00",
+      "review_request_id": "replay-a83beec6",
       "manual_override": true,
       "title": "Get a SAR 150 shopping voucher for every SAR 1000 spent",
       "summary": "كل 1,000 ريال تدفعها بفيزا برق، تجيك مقابلها قسيمة شرائية بقيمة 150 ريال⚡️ — barq | برق (@barq) Nov 22, 2026",
@@ -3721,6 +3721,17 @@
       "action": "edit_item",
       "item_ids": [
         "detected:mobily-pay:afbb7f6be77019cf434f"
+      ],
+      "campaign_id": null,
+      "record_ids": []
+    },
+    {
+      "request_id": "replay-a83beec6",
+      "reviewed_at": "2026-12-02T11:09:58.668671+00:00",
+      "reviewed_by": "admin",
+      "action": "edit_item",
+      "item_ids": [
+        "social-campaign:barq:b241d0bc12fb1c7a"
       ],
       "campaign_id": null,
       "record_ids": []
