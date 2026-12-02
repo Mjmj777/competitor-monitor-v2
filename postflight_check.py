@@ -16,7 +16,7 @@ def warn(x): warnings.append(x)
 SOCIAL_HOSTS=("instagram.com","facebook.com","m.facebook.com","x.com","twitter.com","tiktok.com")
 DIAC=re.compile(r"[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed]")
 STOP={"offer","offers","campaign","campaigns","promotion","promotions","promo","deal","deals","عرض","عروض","حملة","حملات"}
-LOGIN_MARKERS=("instagram تسجيل الدخول","instagram log in","log into instagram","instagram from meta","meta verified","تحميل جهات الاتصال وغير المستخدمين")
+LOGIN_MARKERS=("sign in to access the monitoring dashboard","instagram تسجيل الدخول","instagram log in","log into instagram","instagram from meta","meta verified","تحميل جهات الاتصال وغير المستخدمين")
 
 def norm_title(v):
     s=unicodedata.normalize('NFKC',str(v or '')).casefold().replace('ـ','');s=DIAC.sub('',s)
@@ -133,7 +133,7 @@ for i in items:
         if not target:fail(f'{iid}: campaign_id points to missing record {cid}')
         elif target.get('competitor_id')!=comp:fail(f'{iid}: cross-competitor campaign link to {cid}')
 
-    ev=str(i.get('evidence_snapshot') or '').casefold()
+    ev=' '.join(str(i.get(f) or '') for f in ('evidence_snapshot','summary','snippet')).casefold()
     if any(x in ev for x in LOGIN_MARKERS):fail(f'{iid}: login/navigation shell stored as evidence')
 
     if ctype in {'campaign','merchant_offer'}:

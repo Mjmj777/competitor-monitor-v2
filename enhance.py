@@ -1108,8 +1108,20 @@ def clear_manual_verification_review(item):
         item["content_type"]=item.get("suggested_record_type") or "campaign"
 
 
+# Text of this dashboard's own login page. If it ever reaches detail extraction (e.g. a
+# relay request answered by an older Worker on 2026-12-02), it is not an official page.
+OWN_SHELL_MARKERS=("sign in to access the monitoring dashboard","competitor intelligence monitor")
+
+def is_own_login_shell(extracted):
+    if not isinstance(extracted,dict):return False
+    text=" ".join(str(extracted.get(k) or "") for k in ("title","summary","evidence_snapshot")).casefold()
+    return any(marker in text for marker in OWN_SHELL_MARKERS)
+
 def verify_details(data,state,config,overrides,competitor_filter=None):
     cache=state.setdefault("detail_cache",{})
+    purged=[key for key,entry in cache.items() if isinstance(entry,dict) and is_own_login_shell(entry.get("extracted"))]
+    for key in purged:cache.pop(key,None)
+    if purged:print(f"[DETAIL] dropped {len(purged)} cached page(s) that held the dashboard login page; they will be re-verified",flush=True)
     interval=float(config.get("settings",{}).get("detail_verification_interval_hours",6))
     missing_interval=float(config.get("settings",{}).get("detail_verification_missing_date_hours",2))
     expiring_interval=float(config.get("settings",{}).get("detail_verification_expiring_hours",2))
@@ -1282,6 +1294,8 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
                 r=session.get(url,timeout=item_timeout)
                 r.raise_for_status()
                 ex=ai_fill_dates(extract_page(response_text(r),url),state,config)
+                if is_own_login_shell(ex):
+                    raise RuntimeError("dashboard login page returned instead of the official page")
                 old_hash=(cached.get("extracted") or {}).get("content_hash")
                 cached={
                     "checked_at":iso(current),
@@ -1309,7 +1323,7 @@ def verify_details(data,state,config,overrides,competitor_filter=None):
                 host_failures[host]+=1
                 detail_status["error"]=cached["error"]
                 detail_status["last_success_at"]=cached.get("last_success_at")
-            print(f"[DETAIL {checks}/{max_checks}] {'ok' if detail_status.get('success') else 'failed'} · {item.get('competitor_id')}",flush=True)
+            print(f"[DETAIL {checks}/{max_checks}] {'ok' if detail_status.get('success') else 'failed'} · {item.get('competitor_id')}"+("" if detail_status.get("success") else f" · {clean(detail_status.get('error'),160)}"),flush=True)
             new_status.append(detail_status)
 
         ex=cached.get("extracted") or {}
