@@ -57,8 +57,16 @@ class RelayAdapter(HTTPAdapter):
         finally:
             request.url = original
             request.headers.pop(TOKEN_HEADER, None)
-        final = response.headers.get("X-Relay-Final-Url") or original
-        response.url = final if handles(final) else original
+        final = response.headers.get("X-Relay-Final-Url", "")
+        if not handles(final):
+            # Not an answer from the relay route (e.g. an older Worker serving its
+            # login page): never let it count as the official page.
+            response.status_code = 502
+            response.reason = "Relay unavailable"
+            response._content = b""
+            response.headers["Content-Type"] = "text/plain"
+            final = original
+        response.url = final
         response.request = request
         return response
 

@@ -58,6 +58,23 @@ assert "X-Relay-Token" not in r.request.headers, "token must not linger on the r
 s.get("https://www.barq.com/ar/offers/")
 assert seen[-1][0].startswith("https://competitor-monitors.com/__relay?url=https%3A%2F%2Fwww.barq.com")
 
+# 3b) A response without the relay's final-URL header (e.g. a login page) is a failure.
+def login_page(self, request, **kwargs):
+    seen.append((request.url, dict(request.headers)))
+    response = requests.Response()
+    response.status_code = 200
+    response._content = b'<html><input type="password"></html>'
+    response.headers["Content-Type"] = "text/html"
+    response.url = request.url
+    response.request = request
+    return response
+
+
+relay.HTTPAdapter.send = login_page
+r = s.get("https://barq.com/ar/offers/")
+assert r.status_code == 502 and r.content == b"" and r.url == "https://barq.com/ar/offers/", (r.status_code, r.content)
+relay.HTTPAdapter.send = FakeTransport.send
+
 # 4) Other competitors and look-alike hosts go direct.
 for direct in ("https://stcbank.com.sa/en/w/x", "https://barq.com.evil.example/", "https://notbarq.com/"):
     s.get(direct)
@@ -84,6 +101,7 @@ def robots_transport(self, request, **kwargs):
     # Python < 3.13 robotparser applies the first matching rule, so list Disallow first.
     response._content = b"User-Agent: *\nDisallow: /api/\nAllow: /\n"
     response.headers["Content-Type"] = "text/plain"
+    response.headers["X-Relay-Final-Url"] = "https://barq.com/robots.txt"
     response.url = request.url
     response.request = request
     return response
