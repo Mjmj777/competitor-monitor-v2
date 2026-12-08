@@ -1556,7 +1556,7 @@ _MERCHANT_MATCH_STOP = {
     "get", "in", "la", "of", "off", "on", "offer", "offers", "shopping", "the", "to", "up",
     "use", "using", "valid", "with", "your", "discount", "cashback", "cash", "back", "promo",
     "code", "card", "cards", "visa", "store", "restaurant", "hotel", "cafe", "shop",
-    "barq", "stc", "bank", "mobily", "pay", "urpay", "tiqmo", "alinma",
+    "barq", "stc", "bank", "mobily", "pay", "urpay", "tiqmo", "alinma", "d360",
     "international", "transfer", "transfers", "transaction", "transactions", "send", "money",
     "fee", "fees", "free", "platinum", "spend", "win", "winner", "winners", "draw", "prize",
     "reward", "rewards", "purchase", "purchases", "products", "school", "back", "more", "sar",
@@ -1781,7 +1781,7 @@ def social_classification_content_key(post,candidates):
 _CAMPAIGN_MATCH_STOP={
     "a","an","and","at","by","for","from","in","of","on","or","the","to","up","with","your",
     "offer","offers","campaign","campaigns","promotion","promotions","exclusive","use","using","valid",
-    "barq","stc","bank","mobily","pay","urpay","tiqmo","alinma",
+    "barq","stc","bank","mobily","pay","urpay","tiqmo","alinma","d360",
     "عرض","عروض","حملة","حملات","استخدم","استخدموا","ساري","حتى","في","من","مع","على","لدى","عند",
     "برق","تكمو","يورباي","موبايلي","الانماء","الإنماء","باي",
 }
@@ -2257,7 +2257,7 @@ def promote_repeated_social_merchant_offers(data):
 SOCIAL_CAMPAIGN_WINDOW_DAYS=120
 SOCIAL_CAMPAIGN_ACTIVE_DAYS=21
 SOCIAL_CAMPAIGN_LINK_DAYS=30
-_BRAND_HASHTAGS={"tiqmo","تكمو","barq","برق","urpay","يوربي","stcbank","stc_bank","mobilypay","موبايلي_باي","alinmapay","الانماء_باي",
+_BRAND_HASHTAGS={"tiqmo","تكمو","barq","برق","urpay","يوربي","stcbank","stc_bank","mobilypay","موبايلي_باي","alinmapay","الانماء_باي","d360","d360bank",
                  "saudiarabia","السعودية","ksa","riyadh","الرياض","fintech","ad","اعلان","إعلان"}
 _OWN_PRODUCT=re.compile(r"\bvisa\b|\bspen[dt]\b|international\s+(?:transfer|mobile|purchases?)|transfer(?:ring)?\s+(?:sar|internationally)|send\s+(?:sar|money)|top[\s-]*up|recharge|\bcard\b|platinum|\bwallet\b|\bapp\b|\bsadad\b|bills?\b|every\s+riyal|e-?sim|"
                        r"فيزا|اصرف|تدفع|تصرف|حوال|تحويل|حوّل|حول\s+\d|اشحن|شحن\s+رصيد|بطاق|محفظ|التطبيق|سداد|فواتير|كل\s+ريال|شريح",re.I)
@@ -3406,7 +3406,7 @@ SNAPSHOT_FIELDS=(
 )
 COMPETITOR_LABELS={
     "stc-bank":"STC Bank","barq":"barq","mobily-pay":"Mobily Pay","tiqmo":"tiqmo",
-    "urpay":"urpay","alinma-pay":"AlinmaPay",
+    "urpay":"urpay","alinma-pay":"AlinmaPay","d360-bank":"D360 Bank",
 }
 
 def competitor_label(value):

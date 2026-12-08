@@ -441,7 +441,7 @@
       const latest = current[0]?.first_seen || current[0]?.published_at || current[0]?.last_changed;
       const list = C.el("div", { class: "campaign-preview-list" });
       if (!current.length) list.appendChild(C.el("div", { class: "campaign-preview-empty" }, C.t("noCurrentCampaigns")));
-      current.slice(0, 3).forEach((item) => list.appendChild(C.el("a", { class: "campaign-preview", href: `item.html?id=${encodeURIComponent(item.id)}` }, C.el("div", {}, C.el("strong", {}, item.title || "—"), C.el("small", {}, `${C.categoryLabel(item, state.data)}${item.current_status ? ` · ${item.current_status}` : ""}`)), C.el("span", { class: "campaign-preview__arrow" }, "›"))));
+      current.slice(0, 3).forEach((item) => list.appendChild(C.el("a", { class: "campaign-preview", href: `item.html?id=${encodeURIComponent(item.id)}` }, C.el("div", {}, C.el("strong", {}, item.title || "—"), C.el("small", {}, `${C.categoryLabel(item, state.data)}${item.current_status ? ` · ${C.expiryLabel(item)}` : ""}`)), C.el("span", { class: "campaign-preview__arrow" }, "›"))));
       const actions = C.el("div", { class: "competitor-card__actions" });
       if (C.isAdmin()) actions.appendChild(C.el("button", { type: "button", class: "button button--primary", "data-refresh-control": "true", onclick: (event) => C.triggerRefresh(competitor.id, event.currentTarget) }, C.t("checkNow")));
       actions.appendChild(C.el("a", { class: "button button--secondary competitor-card__viewall", href: `competitor.html?id=${competitor.id}` }, C.t("viewAllCampaigns")));

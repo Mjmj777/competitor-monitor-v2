@@ -10,6 +10,7 @@ const REFRESH_TARGETS = new Set([
   "tiqmo",
   "urpay",
   "alinma-pay",
+  "d360-bank",
 ]);
 
 const COOKIE_NAME = "cm_session";

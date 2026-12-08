@@ -36,18 +36,21 @@ _enhance=None
 try:
     config=json.loads((BASE/'config.json').read_text(encoding='utf-8'))
     comps=config.get('competitors',[])
-    if len(comps)!=6: fail(f'Expected 6 competitors, found {len(comps)}')
+    if len(comps)!=7: fail(f'Expected 7 competitors, found {len(comps)}')
     urls=[]
     for c in comps:
         feeds=c.get('social_feeds',{})
-        if set(feeds)!={'instagram','facebook','x','tiktok'}: fail(f"{c.get('id')}: social feeds must contain instagram/facebook/x/tiktok")
+        # RSS.app no longer creates new X/Twitter feeds, so D360 Bank has no X feed; every other competitor keeps all four.
+        allowed_platform_sets=[{'instagram','facebook','x','tiktok'}]
+        if c.get('id')=='d360-bank': allowed_platform_sets.append({'instagram','facebook','tiktok'})
+        if set(feeds) not in allowed_platform_sets: fail(f"{c.get('id')}: social feeds must contain instagram/facebook/x/tiktok (D360 Bank: instagram/facebook/tiktok)")
         sites=c.get('website_sources',[])
         if not sites: fail(f"{c.get('id')}: missing official website source")
         for s in sites:
             if s.get('discovery_mode') not in {'modal','single_page','cms_api'} and not s.get('require_detail_link',False): fail(f"{c.get('id')}: website source must require a detail link unless it uses verified modal/single-page discovery")
             urls.append(s.get('url'))
         urls.extend(feeds.values())
-    if len(urls)!=31: fail(f'Expected 31 discovery sources, found {len(urls)}')
+    if len(urls)!=35: fail(f'Expected 35 discovery sources, found {len(urls)}')
     if len(set(urls))!=len(urls): fail('Duplicate discovery source URLs found in config.json')
 except Exception as exc: fail(f'config.json invalid: {exc}')
 
@@ -377,7 +380,7 @@ try:
     idx=(BASE/'index.html').read_text(encoding='utf-8')
     competitor=(BASE/'competitor.html').read_text(encoding='utf-8')
     common=(BASE/'assets/common.js').read_text(encoding='utf-8')
-    logo_ids=('stc-bank','barq','mobily-pay','tiqmo','urpay','alinma-pay')
+    logo_ids=('stc-bank','barq','mobily-pay','tiqmo','urpay','alinma-pay','d360-bank')
     missing=[logo_id for logo_id in logo_ids if not (BASE/'assets/logos'/f'{logo_id}.webp').is_file()]
     if missing: fail('Missing competitor logos: '+', '.join(missing))
     dark_logo_ids=('barq','tiqmo')

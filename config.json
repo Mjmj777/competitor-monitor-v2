@@ -621,6 +621,47 @@
         "tiktok": "https://rss.app/feeds/lSjOg6bKDN1HJp7Q.xml"
       },
       "name_ar": "alinma pay"
+    },
+    {
+      "id": "d360-bank",
+      "name_en": "D360 Bank",
+      "website": "https://d360.com/",
+      "offers_url": "https://d360.com/en/offers",
+      "website_sources": [
+        {
+          "id": "offers",
+          "url": "https://d360.com/en/offers",
+          "link_keywords": [
+            "offer",
+            "offers",
+            "عرض",
+            "عروض"
+          ],
+          "detail_link_patterns": [
+            "/en/offers/[^/?#]+"
+          ],
+          "require_detail_link": true,
+          "exclude_keywords": [
+            "privacy",
+            "terms",
+            "contact",
+            "faq",
+            "سياسة الخصوصية",
+            "الشروط والأحكام"
+          ],
+          "browser_fallback": true,
+          "browser_fallback_below_items": 1,
+          "request_timeout_seconds": 30,
+          "browser_timeout_seconds": 45,
+          "detail_timeout_seconds": 30
+        }
+      ],
+      "social_feeds": {
+        "instagram": "https://rss.app/feeds/xLlK1HFW79c0qN9W.xml",
+        "facebook": "https://rss.app/feeds/TrhWUU6vpuBecNjy.xml",
+        "tiktok": "https://rss.app/feeds/eoZ4LN950B6k2HPs.xml"
+      },
+      "name_ar": "بنك D360"
     }
   ],
   "classification_overrides": [],
