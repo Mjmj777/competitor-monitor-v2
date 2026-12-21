@@ -3714,7 +3714,7 @@ def main():
     data=load(DATA_PATH,{});state=load(STATE_PATH,{"schema_version":5,"items":{}});config=load(CONFIG_PATH,{});overrides=load(OVERRIDES_PATH,{"items":{},"new_items":[]})
     repaired_saved_merges=sanitize_incompatible_saved_merges(data,overrides)
     preference=overrides.get("site_preferences") or {}
-    if preference.get("home_layout") in {"classic","intelligence-os"}:
+    if preference.get("home_layout") in {"classic","intelligence-os","fan"}:
         data["site_preferences"]={
             "home_layout":preference["home_layout"],"updated_at":preference.get("updated_at"),
             "updated_by":preference.get("updated_by"),"request_id":preference.get("request_id"),

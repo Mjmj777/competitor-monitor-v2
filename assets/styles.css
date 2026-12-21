@@ -701,3 +701,57 @@ button.ribbon__seg:focus-visible { outline:3px solid rgba(36,87,214,.3); outline
 .stacked-bar__segment { border-radius:8px; }
 @media (max-width:760px){ .ribbon-row { grid-template-columns:minmax(84px,110px) 1fr 30px; gap:8px; } .ribbon__logo { width:40px; flex-basis:40px; } }
 @media (prefers-reduced-motion:reduce){ .ribbon__track, .bubble-cell, .half-donut__arc { transition:none !important; transform:none !important; opacity:1 !important; stroke-dashoffset:0 !important; } }
+
+/* ===== Layout: Card Fan (light) ===== */
+.layout-choice__preview--fan { background:#f3f4f9; }
+.layout-choice__preview--fan i:first-child { background:#0f1226; }
+.layout-choice__preview--fan i:nth-child(2) { background:linear-gradient(135deg,#7c3aed,#e11d74); }
+.layout-choice__preview--fan i:nth-child(3) { background:#fff; }
+.fan-hero[hidden] { display:none !important; }
+body.layout-fan {
+  --bg:#f3f4f9; --surface:#ffffff; --surface-soft:#f7f8fc; --text:#0f1226; --muted:#626a80; --border:#e5e8f1; --primary:#0f1226; --primary-soft:#eceefa; --navy:#0f1226; --radius:22px;
+  background:var(--bg); font-family:"Instrument Sans",Inter,"Segoe UI",Tahoma,Arial,sans-serif;
+}
+body.layout-fan h1, body.layout-fan h2, body.layout-fan h3, body.layout-fan .kpi-card strong, body.layout-fan .section-heading h2 { font-family:"Bricolage Grotesque","Instrument Sans",Inter,"Segoe UI",Arial,sans-serif; letter-spacing:-.025em; }
+body.layout-fan .page-shell { max-width:1260px; }
+body.layout-fan .site-header { background:rgba(243,244,249,.82); border-color:transparent; }
+body.layout-fan .brand__mark { background:conic-gradient(from 200deg,#7c3aed,#e11d74,#f5a524,#14b8a6,#7c3aed); color:transparent; box-shadow:none; border-radius:50%; }
+body.layout-fan .hero--executive { display:block; padding:0; border:0; background:transparent; box-shadow:none; min-height:0; }
+body.layout-fan .hero--executive > .hero__copy, body.layout-fan .intelligence-field { display:none; }
+body.layout-fan .hero__meta { justify-content:flex-start; margin-top:6px; }
+body.layout-fan .meta-chip { background:#fff; border:1px solid var(--border); color:var(--muted); }
+body.layout-fan .section-nav { top:80px; border-radius:999px; background:rgba(255,255,255,.92); border:1px solid var(--border); box-shadow:0 8px 28px rgba(15,18,38,.07); padding:5px; }
+body.layout-fan .section-nav a { border-radius:999px; color:#4b5470; font-weight:600; }
+body.layout-fan .section-nav a:hover, body.layout-fan .section-nav a:focus-visible { background:#0f1226; color:#fff; }
+body.layout-fan .kpi-card { border-radius:22px; border:1px solid var(--border); background:#fff; box-shadow:none; }
+body.layout-fan .kpi-card strong { font-size:44px; font-weight:800; }
+body.layout-fan .chart-card, body.layout-fan .competitor-card, body.layout-fan .summary-card, body.layout-fan .decision-signal { border-radius:22px; border:1px solid var(--border); box-shadow:none; background:#fff; }
+body.layout-fan .section-heading h2 { font-size:clamp(30px,4vw,44px); font-weight:800; }
+body.layout-fan .button--primary { background:#0f1226; color:#fff; border-radius:999px; }
+body.layout-fan .button--secondary { border-radius:999px; }
+.fan-hero { display:grid; grid-template-columns:minmax(0,1fr) minmax(360px,.9fr); align-items:center; gap:24px; padding:18px 0 8px; }
+.fan-hero__big { display:flex; align-items:flex-end; gap:16px; }
+.fan-hero__big strong { font-family:"Bricolage Grotesque","Instrument Sans",Inter,Arial,sans-serif; font-size:clamp(96px,15vw,176px); line-height:.82; font-weight:800; letter-spacing:-.06em; color:#0f1226; }
+.fan-hero__big span { max-width:150px; margin-bottom:10px; font-size:19px; line-height:1.25; font-weight:700; color:#0f1226; }
+.fan-hero__title { margin:22px 0 12px; font-size:clamp(34px,5vw,60px); line-height:1.02; font-weight:800; color:#0f1226; }
+.fan-hero__title em { font-style:normal; color:#f5a524; }
+.fan-hero__copy p { max-width:520px; margin:0 0 22px; color:var(--muted); font-size:17px; }
+.fan-hero__cta { display:flex; flex-wrap:wrap; gap:10px; }
+.fan-btn { display:inline-flex; align-items:center; padding:14px 22px; border-radius:999px; border:1px solid var(--border); background:#fff; color:#0f1226; font-weight:700; }
+.fan-btn--dark { background:#0f1226; color:#fff; border-color:#0f1226; }
+.fan-btn:hover { transform:translateY(-2px); }
+.fan-stage { position:relative; height:430px; min-width:0; margin-bottom:34px; }
+.fan-card { position:absolute; left:50%; bottom:8px; width:172px; height:244px; margin-left:-86px; padding:14px; display:flex; flex-direction:column; border-radius:22px; background:var(--fan-color); color:#fff; box-shadow:0 18px 38px rgba(15,18,38,.22); transform-origin:50% 130%; z-index:calc(var(--i) + 1); transform:translateX(0) rotate(0deg); transition:transform 800ms cubic-bezier(.2,.9,.25,1.15) calc(var(--i) * 60ms), box-shadow .25s ease; overflow:hidden; }
+.is-fanned .fan-card { transform:translateX(calc(var(--off) * 46px)) rotate(calc(var(--off) * 8deg)); }
+.is-fanned .fan-card:hover, .is-fanned .fan-card:focus-visible { transform:translateX(calc(var(--off) * 46px)) translateY(-26px) rotate(calc(var(--off) * 8deg)); z-index:30; box-shadow:0 26px 50px rgba(15,18,38,.3); transition-delay:0ms; }
+.fan-card__logo { display:grid; place-items:center; width:100%; height:48px; padding:6px 10px; border-radius:14px; background:#fff; }
+.fan-card__logo img { max-width:100%; max-height:100%; object-fit:contain; }
+.fan-card__count { margin-top:auto; font-family:"Bricolage Grotesque","Instrument Sans",Inter,Arial,sans-serif; font-size:68px; line-height:.9; font-weight:800; }
+.fan-card__label { margin-top:6px; font-size:12px; opacity:.9; }
+.fan-card__name { margin-top:8px; font-size:15px; font-weight:800; }
+.fan-card__next { margin-top:2px; font-size:11px; opacity:.85; }
+[dir="rtl"] .fan-card { margin-left:0; margin-right:-86px; left:auto; right:50%; }
+[dir="rtl"] .is-fanned .fan-card { transform:translateX(calc(var(--off) * -46px)) rotate(calc(var(--off) * -8deg)); }
+[dir="rtl"] .is-fanned .fan-card:hover { transform:translateX(calc(var(--off) * -46px)) translateY(-26px) rotate(calc(var(--off) * -8deg)); }
+@media (max-width:900px){ .fan-hero { grid-template-columns:1fr; } .fan-stage { height:380px; } .fan-card { width:140px; height:204px; margin-left:-70px; } .fan-card__count { font-size:52px; } .is-fanned .fan-card { transform:translateX(calc(var(--off) * 36px)) rotate(calc(var(--off) * 8deg)); } .is-fanned .fan-card:hover { transform:translateX(calc(var(--off) * 36px)) translateY(-18px) rotate(calc(var(--off) * 8deg)); } }
+@media (prefers-reduced-motion:reduce){ .fan-card { transition:none !important; } }

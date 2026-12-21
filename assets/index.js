@@ -14,7 +14,7 @@
     filters: { q: "", competitor: "", category: "", source: "", reviewReason: "" },
   };
   const LAYOUT_PREVIEW_KEY = "cm_home_layout_preview";
-  const HOME_LAYOUTS = new Set(["classic", "intelligence-os"]);
+  const HOME_LAYOUTS = new Set(["classic", "intelligence-os", "fan"]);
 
   function publishedHomeLayout() {
     const value = state.data?.site_preferences?.home_layout;
@@ -33,19 +33,60 @@
     const selected = HOME_LAYOUTS.has(layout) ? layout : "classic";
     document.body.classList.toggle("layout-intelligence-os", selected === "intelligence-os");
     document.body.classList.toggle("layout-classic", selected === "classic");
+    document.body.classList.toggle("layout-fan", selected === "fan");
+    if (selected === "fan" && !document.querySelector("link[data-fan-fonts]")) { const link = document.createElement("link"); link.dataset.fanFonts = "1"; link.rel = "stylesheet"; link.href = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400;500;600;700&display=swap"; document.head.appendChild(link); }
+    const fanBox = document.getElementById("fan-hero"); if (fanBox) fanBox.hidden = selected !== "fan";
+    if (selected === "fan" && state.data) renderFanHero();
     document.body.dataset.homeLayout = selected;
     const headline = document.querySelector("#overview h1");
     const subheadline = document.querySelector("#overview > .hero__copy > p");
-    if (headline) headline.textContent = C.t(selected === "intelligence-os" ? "marketOverview" : "appTitle");
-    if (subheadline) subheadline.textContent = C.t(selected === "intelligence-os" ? "marketOverviewDetail" : "appSubtitle");
+    if (headline) headline.textContent = C.t(selected === "classic" ? "appTitle" : "marketOverview");
+    if (subheadline) subheadline.textContent = C.t(selected === "classic" ? "appSubtitle" : "marketOverviewDetail");
     renderLayoutPreviewBadge(selected);
   }
 
   function renderLayoutPreviewBadge(selected) {
     document.getElementById("layout-preview-badge")?.remove();
     if (!C.isAdmin() || selected === publishedHomeLayout()) return;
-    const badge = C.el("button", { id: "layout-preview-badge", type: "button", class: "layout-preview-badge", onclick: openSiteExperience }, `${C.t("previewingLayout")}: ${selected === "intelligence-os" ? C.t("intelligenceOsView") : C.t("classicView")}`);
+    const badge = C.el("button", { id: "layout-preview-badge", type: "button", class: "layout-preview-badge", onclick: openSiteExperience }, `${C.t("previewingLayout")}: ${selected === "intelligence-os" ? C.t("intelligenceOsView") : selected === "fan" ? C.t("fanView") : C.t("classicView")}`);
     document.body.appendChild(badge);
+  }
+
+  function renderFanHero() {
+    const box = document.getElementById("fan-hero");
+    if (!box || !state.data) return;
+    C.clear(box);
+    const active = campaigns();
+    const now = Date.now();
+    const endsIn = (item) => { const end = validDate(item.end_date); return end ? (end.getTime() - now) / 86400000 : null; };
+    const endingWeek = active.filter((item) => { const d = endsIn(item); return d !== null && d >= 0 && d <= 7; }).length;
+    const cards = state.data.competitors.map((competitor) => {
+      const rows = active.filter((item) => item.competitor_id === competitor.id);
+      const next = rows.map((item) => ({ item, d: endsIn(item) })).filter((r) => r.d !== null && r.d >= 0).sort((a, b) => a.d - b.d)[0];
+      return { competitor, total: rows.length, next };
+    }).sort((a, b) => b.total - a.total);
+    const mid = (cards.length - 1) / 2;
+    const stage = C.el("div", { class: "fan-stage", "aria-label": C.t("campaignsByCompetitor") });
+    cards.forEach(({ competitor, total, next }, index) => {
+      const offset = index - mid;
+      stage.appendChild(C.el("a", { class: "fan-card", href: `competitor.html?id=${competitor.id}`, style: `--off:${offset};--abs:${Math.abs(offset)};--fan-color:${C.competitorColor(competitor.id)};--i:${index}`, title: `${C.competitorName(competitor)}: ${total}` },
+        C.el("span", { class: "fan-card__logo" }, C.el("img", { src: `assets/logos/${competitor.id}.webp`, alt: "" })),
+        C.el("strong", { class: "fan-card__count" }, String(total)),
+        C.el("span", { class: "fan-card__label" }, C.t("fanCampaigns")),
+        C.el("span", { class: "fan-card__name" }, C.competitorName(competitor)),
+        C.el("small", { class: "fan-card__next" }, next ? `${C.t("fanNextEnd")} · ${C.formatDate(next.item.end_date)}` : C.t("fanNoEnd"))));
+    });
+    const accent = (text) => C.el("em", {}, text);
+    const rivals = C.t("fanAcross").replace("{n}", "\u0000").split("\u0000");
+    const headline = C.el("h2", { class: "fan-hero__title" }, rivals[0], accent(String(cards.length)), rivals[1] || "", C.el("br"), endingWeek ? C.t("fanEnding").replace("{k}", String(endingWeek)) : C.t("fanEndingNone"));
+    const copy = C.el("div", { class: "fan-hero__copy" },
+      C.el("div", { class: "fan-hero__big" }, C.el("strong", { "data-count-target": active.length }, String(active.length)), C.el("span", {}, C.t("fanActiveNow"))),
+      headline,
+      C.el("p", {}, C.t("fanTagline")),
+      C.el("div", { class: "fan-hero__cta" }, C.el("a", { class: "fan-btn fan-btn--dark", href: "#market-analytics" }, C.t("fanSeeAnalytics")), C.el("a", { class: "fan-btn", href: "#competitors" }, C.t("fanViewCompetitors"))));
+    box.append(copy, stage);
+    requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add("is-fanned")));
+    box.querySelectorAll("[data-count-target]").forEach((node) => { node.textContent = String(node.dataset.countTarget); });
   }
 
   function renderIntelligenceField() {
@@ -70,7 +111,7 @@
       selected = value;
       event.currentTarget.parentElement.querySelectorAll(".layout-choice").forEach((node) => node.classList.toggle("is-selected", node === event.currentTarget));
     } }, C.el("span", { class: `layout-choice__preview layout-choice__preview--${value}` }, C.el("i", {}), C.el("i", {}), C.el("i", {})), C.el("strong", {}, label), C.el("small", {}, hint));
-    const choices = C.el("div", { class: "layout-choices" }, choice("classic", C.t("classicView"), C.t("classicViewHint")), choice("intelligence-os", C.t("intelligenceOsView"), C.t("intelligenceOsViewHint")));
+    const choices = C.el("div", { class: "layout-choices" }, choice("classic", C.t("classicView"), C.t("classicViewHint")), choice("intelligence-os", C.t("intelligenceOsView"), C.t("intelligenceOsViewHint")), choice("fan", C.t("fanView"), C.t("fanViewHint")));
     const modal = C.el("div", { id: "cm-site-experience", class: "modal-backdrop" }, C.el("section", { class: "modal modal--compact site-experience-modal" }, C.el("header", { class: "modal__header" }, C.el("h2", {}, C.t("siteExperienceTitle")), C.el("button", { class: "icon-button", onclick: () => modal.remove() }, "×")), C.el("div", { class: "modal__body" }, C.el("p", { class: "editor-note" }, C.t("siteExperienceHint")), C.el("p", { class: "published-layout-note" }, `${C.t("publishedLayout")}: ${publishedHomeLayout() === "intelligence-os" ? C.t("intelligenceOsView") : C.t("classicView")}`), choices, status), C.el("footer", { class: "modal__footer" }, C.el("button", { class: "button button--ghost", onclick: () => modal.remove() }, C.t("cancel")), C.el("button", { class: "button button--secondary", onclick: () => { localStorage.setItem(LAYOUT_PREVIEW_KEY, selected); applyHomeLayout(selected); renderIntelligenceField(); renderCompetitors(); modal.remove(); } }, C.t("previewLayout")), C.el("button", { class: "button button--primary", onclick: (event) => { event.currentTarget.disabled = true; localStorage.setItem(LAYOUT_PREVIEW_KEY, selected); C.submitAdminDecision({ action: "set_site_layout", item_ids: ["site:home-layout"], layout: selected }, status); } }, C.t("publishLayout")))));
     document.body.appendChild(modal);
     modal.addEventListener("click", (event) => { if (event.target === modal) modal.remove(); });
@@ -705,6 +746,7 @@
     renderCharts();
     renderCompetitors();
     renderIntelligenceField();
+    if (document.body.classList.contains("layout-fan")) renderFanHero();
     renderMedia();
     setupFilters();
     renderList();

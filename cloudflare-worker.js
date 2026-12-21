@@ -588,7 +588,7 @@ function validReviewPayload(payload) {
   if (!Array.isArray(payload.item_ids) || payload.item_ids.length < 1 || payload.item_ids.length > maxItems) return `Select between 1 and ${maxItems} items`;
   if (payload.item_ids.some((value) => typeof value !== "string" || !/^[A-Za-z0-9:._-]{4,240}$/.test(value))) return "Invalid item ID";
   if (new Set(["link_existing", "merge_campaigns"]).has(payload.action) && !/^[A-Za-z0-9:._-]{4,240}$/.test(String(payload.target_campaign_id || ""))) return "A target campaign is required";
-  if (payload.action === "set_site_layout" && !new Set(["classic", "intelligence-os"]).has(String(payload.layout || ""))) return "Unknown site layout";
+  if (payload.action === "set_site_layout" && !new Set(["classic", "intelligence-os", "fan"]).has(String(payload.layout || ""))) return "Unknown site layout";
   if (new Set(["edit_item", "delete_item"]).has(payload.action) && payload.item_ids.length !== 1) return "Edit one record at a time";
   if (payload.action === "add_item" && (!/^[a-z0-9-]{2,60}$/.test(String(payload.competitor_id || "")) || !payload.official_source_url)) return "Competitor and official source URL are required";
   if (payload.link_campaign_id != null && (typeof payload.link_campaign_id !== "string" || (payload.link_campaign_id && !/^[A-Za-z0-9:._-]{4,240}$/.test(payload.link_campaign_id)))) return "Invalid linked campaign";
