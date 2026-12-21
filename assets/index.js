@@ -70,7 +70,7 @@
     cards.forEach(({ competitor, total, next }, index) => {
       const offset = index - mid;
       stage.appendChild(C.el("a", { class: "fan-card", href: `competitor.html?id=${competitor.id}`, style: `--off:${offset};--abs:${Math.abs(offset)};--fan-color:${C.competitorColor(competitor.id)};--i:${index}`, title: `${C.competitorName(competitor)}: ${total}` },
-        C.el("span", { class: "fan-card__logo" }, C.el("img", { src: `assets/logos/${competitor.id}.webp`, alt: "" })),
+        C.el("span", { class: "fan-card__logo" }, C.el("img", { src: `assets/logos/${competitor.id}.webp?v=2`, alt: "" })),
         C.el("strong", { class: "fan-card__count" }, String(total)),
         C.el("span", { class: "fan-card__label" }, C.t("fanCampaigns")),
         C.el("span", { class: "fan-card__name" }, C.competitorName(competitor)),
