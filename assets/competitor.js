@@ -14,12 +14,12 @@
   };
 
   const CATEGORY_COLORS = {
-    remittance: "#2457d6",
-    musaned: "#7c3aed",
-    sadad: "#0f766e",
-    card: "#d97706",
-    engagement: "#d94676",
-    other: "#64748b",
+    remittance: "#2f55d4",
+    card: "#8b6cff",
+    musaned: "#f5a524",
+    engagement: "#ef5b8b",
+    sadad: "#14b8a6",
+    other: "#a3abb8",
   };
   const PLATFORM_COLORS = { instagram: "#d94676", facebook: "#1877f2", x: "#111827", tiktok: "#00a6a6" };
 

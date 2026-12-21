@@ -78,6 +78,7 @@ class MockNode {
 globalThis.Node = MockNode;
 globalThis.document = {
   createElement: (tag) => new MockNode(tag),
+  createElementNS: (_ns, tag) => new MockNode(tag),
   createTextNode: (text) => new MockNode("#text", String(text)),
   documentElement: { lang: "en", dir: "ltr" },
   querySelectorAll: () => [],
@@ -131,6 +132,17 @@ C.renderDonutChart(donut, [
 ], { centerLabel: "Active" });
 assert.equal(donut.children.length, 1, "Donut chart layout was not rendered");
 assert.ok(donut.classList.contains("is-chart-visible"), "Donut chart was not revealed");
+
+const ribbon = new MockNode("div");
+C.renderRibbonChart(ribbon, [
+  { id: "a", label: "A", values: { x: 3, y: 1 } },
+  { id: "b", label: "B", values: { x: 0, y: 0 } },
+], [
+  { id: "x", label: "X", color: "#111" },
+  { id: "y", label: "Y", color: "#222" },
+], { logo: (id) => `logo-${id}.webp`, onSegmentClick: () => {} });
+assert.equal(ribbon.children.length, 3, "Ribbon chart must contain a legend and one row per competitor");
+assert.ok(ribbon.classList.contains("is-chart-visible"), "Ribbon chart was not revealed");
 
 const columns = new MockNode("div");
 C.renderColumnChart(columns, [

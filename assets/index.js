@@ -77,12 +77,12 @@
   }
 
   const CATEGORY_COLORS = {
-    remittance: "#2457d6",
-    musaned: "#7c3aed",
-    sadad: "#0f766e",
-    card: "#d97706",
-    engagement: "#d94676",
-    other: "#64748b",
+    remittance: "#2f55d4",
+    card: "#8b6cff",
+    musaned: "#f5a524",
+    engagement: "#ef5b8b",
+    sadad: "#14b8a6",
+    other: "#a3abb8",
   };
 
   const kpi = (label, value, detail, kind = "default") =>
@@ -283,15 +283,17 @@
         : C.t("campaignChangesNote").replace("{days}", String(state.campaignChangePeriod));
     }
 
-    C.renderBarChart(
+    C.renderRibbonChart(
       document.getElementById("campaigns-chart"),
       competitors.map((competitor) => {
         const rows = activeCampaigns.filter((item) => item.competitor_id === competitor.id);
-        const breakdown = categories.map((category) => ({ label: C.taxonomyName(category), value: rows.filter((item) => item.campaign_category === category.id).length })).filter((entry) => entry.value).map((entry) => `${entry.label}: ${entry.value}`).join(" · ");
         const expiring = rows.filter((item) => { const end = validDate(item.end_date); const days = end ? (end.getTime() - Date.now()) / 86400000 : -1; return days >= 0 && days <= 7; }).length;
-        return { id: competitor.id, label: C.competitorName(competitor), value: campaignCounts.get(competitor.id) || 0, color: C.competitorColor(competitor.id), tooltip: `${C.competitorName(competitor)}: ${rows.length}\n${breakdown}${expiring ? `\n${C.t("upcomingExpiries7d")}: ${expiring}` : ""}\n${C.t("selectToView")}`, onClick: () => applyChartFilters(competitor.id) };
-      }),
-      { keepZero: true },
+        const values = {};
+        categories.forEach((category) => { values[category.id] = rows.filter((item) => item.campaign_category === category.id).length; });
+        return { id: competitor.id, label: C.competitorName(competitor), values, href: `competitor.html?id=${competitor.id}`, tooltip: `${C.competitorName(competitor)}: ${rows.length}${expiring ? `\n${C.t("upcomingExpiries7d")}: ${expiring}` : ""}` };
+      }).sort((a, b) => Object.values(b.values).reduce((x, y) => x + y, 0) - Object.values(a.values).reduce((x, y) => x + y, 0)),
+      categories.map((category) => ({ id: category.id, label: C.taxonomyName(category), color: CATEGORY_COLORS[category.id] || "#a3abb8" })),
+      { logo: (id) => C.competitorLogo(id), onSegmentClick: (competitor, category) => applyChartFilters(competitor.id, category.id) },
     );
 
     C.renderStackedBarChart(

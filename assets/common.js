@@ -51,13 +51,13 @@
     managementAttention:"نقاط تتطلب انتباه الإدارة",
     recommendedActions:"الإجراءات المقترحة",
     portfolioInsight:"قراءة محفظة الحملات",
-    campaignsByCompetitorNote:"ترتيب تنازلي للحملات النشطة الحالية. اضغط على المنافس لعرض سجلاته.",
+    campaignsByCompetitorNote:"الحملات النشطة مقسمة حسب النوع. اضغط على كتلة لتصفية السجل.",
     campaignChanges:"تغيّرات الحملات",
     campaignChanges30d:"تغيّرات الحملات",
     campaignChangesNote:"أحداث سوقية موثقة خلال آخر {days} يومًا؛ لا تشمل المراجعات البشرية أو استكمال البيانات الناقصة.",
     campaignMixByCompetitor:"مزيج الحملات حسب المنافس",
     campaignMixNote:"توزيع نسبي للحملات النشطة على التصنيفات الرئيسية.",
-    coverageMatrixNote:"شدة اللون تعكس عدد الحملات. اضغط على الخلية لتصفية السجل.",
+    coverageMatrixNote:"حجم الفقاعة يعكس عدد الحملات. اضغط على الفقاعة لتصفية السجل.",
     offersAndRisk:"العروض ومخاطر الانتهاء",
     remittanceComparisonNote:"عدد حملات التحويل الدولي النشطة لكل منافس.",
     merchantComparisonNote:"عروض الشركاء منفصلة عن مؤشرات الحملات.",
@@ -106,13 +106,13 @@
     managementAttention:"Management attention",
     recommendedActions:"Recommended actions",
     portfolioInsight:"Portfolio insight",
-    campaignsByCompetitorNote:"Active campaigns sorted from highest to lowest. Select a competitor to filter the inventory.",
+    campaignsByCompetitorNote:"Active campaigns split by category. Select a block to filter the inventory.",
     campaignChanges:"Campaign changes",
     campaignChanges30d:"Campaign changes",
     campaignChangesNote:"Verified market events during the last {days} days; Admin reviews and data backfills are excluded.",
     campaignMixByCompetitor:"Campaign mix by competitor",
     campaignMixNote:"Relative distribution of active campaigns across the main categories.",
-    coverageMatrixNote:"Darker cells indicate more campaigns. Select a cell to filter the inventory.",
+    coverageMatrixNote:"Bubble size reflects the number of campaigns. Select a bubble to filter the inventory.",
     offersAndRisk:"Offers and expiry risk",
     remittanceComparisonNote:"Active remittance campaigns by competitor.",
     merchantComparisonNote:"Merchant offers remain separate from campaign KPIs.",
@@ -200,7 +200,7 @@
   const initLanguage=applyLanguage;
   function el(tag,attrs={},...children){const n=document.createElement(tag);Object.entries(attrs||{}).forEach(([k,v])=>{if(v===null||v===undefined||v===false)return;if(k==="class")n.className=v;else if(k.startsWith("on")&&typeof v==="function")n.addEventListener(k.slice(2).toLowerCase(),v);else if(k==="checked")n.checked=!!v;else if(k==="selected")n.selected=!!v;else n.setAttribute(k,String(v));});children.flat(Infinity).filter(v=>v!==null&&v!==undefined&&v!==false).forEach(c=>n.append(c instanceof Node?c:document.createTextNode(String(c))));return n;}
   function clear(n){while(n?.firstChild)n.removeChild(n.firstChild);} const byId=rows=>Object.fromEntries((rows||[]).map(r=>[r.id,r])); const competitorName=r=>r?.name_en||"—"; const taxonomyName=r=>language()==="ar"?r?.name_ar:r?.name_en;
-  const competitorLogo=id=>{const safe=String(id||"").replace(/[^a-z0-9-]/gi,"");return document.body.classList.contains("layout-intelligence-os")&&["barq","tiqmo"].includes(safe)?`assets/logos/${safe}-dark.png`:`assets/logos/${safe}.webp`;};
+  const competitorLogo=id=>{const safe=String(id||"").replace(/[^a-z0-9-]/gi,"");return document.body.classList.contains("layout-intelligence-os")&&["barq","tiqmo","d360-bank"].includes(safe)?`assets/logos/${safe}-dark.png`:`assets/logos/${safe}.webp`;};
   function formatDate(v,time=false){if(!v)return"—";const d=new Date(v);if(Number.isNaN(d.getTime()))return String(v);return new Intl.DateTimeFormat(language()==="ar"?"ar-SA":"en-GB",time?{dateStyle:"medium",timeStyle:"short"}:{dateStyle:"medium"}).format(d);}
   const dateInput=v=>{if(!v)return"";const d=new Date(v);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10);}; const toIsoDate=v=>v?`${v}T00:00:00+00:00`:null;
   function timeAgo(v){if(!v)return"—";const ms=Date.now()-new Date(v).getTime();if(ms<60000)return"now";if(ms<3600000)return`${Math.floor(ms/60000)}m`;if(ms<86400000)return`${Math.floor(ms/3600000)}h`;return`${Math.floor(ms/86400000)}d`;}
@@ -373,9 +373,18 @@
     clear(container);
     const values=rows.map(row=>({...row,value:Number(row.value)||0})).filter(row=>row.value>0),total=values.reduce((sum,row)=>sum+row.value,0);
     if(!total){container.appendChild(el("div",{class:"empty-state"},t("noData")));return;}
-    let cursor=0;
-    const stops=values.map((row,index)=>{const start=cursor,end=cursor+row.value/total*100;cursor=end;return`${row.color||COLORS[index%COLORS.length]} ${start}% ${end}%`;});
-    const donut=el("div",{class:"donut-chart",style:`--donut:${stops.join(",")}`},el("div",{class:"donut-chart__center"},el("strong",{"data-count-target":total},String(total)),el("span",{},options.centerLabel||t("chartTotal"))));
+    const NS="http://www.w3.org/2000/svg",cx=150,cy=150,R=128,r=84,gap=.022;let cursor=Math.PI;
+    const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 300 168");svg.setAttribute("class","half-donut__svg");svg.setAttribute("role","img");
+    values.forEach((row,index)=>{
+      const span=Math.PI*row.value/total,a1=cursor+gap/2,a2=cursor+span-gap/2;cursor+=span;
+      const mid=(R+r)/2,p=(ang,rad)=>[cx+rad*Math.cos(ang),cy+rad*Math.sin(ang)].map(n=>n.toFixed(2)).join(" ");
+      const path=document.createElementNS(NS,"path");
+      path.setAttribute("d",`M${p(a1,mid)} A${mid} ${mid} 0 0 1 ${p(a2,mid)}`);path.setAttribute("fill","none");path.setAttribute("stroke",row.color||COLORS[index%COLORS.length]);path.setAttribute("stroke-width",String(R-r));path.setAttribute("pathLength","1");
+      path.setAttribute("class","half-donut__arc");path.setAttribute("style",`--chart-delay:${index*110}ms`);
+      const title=document.createElementNS(NS,"title");title.textContent=row.tooltip||`${row.label}: ${row.value}`;path.appendChild(title);svg.appendChild(path);
+    });
+    const center=el("div",{class:"half-donut__center"},el("strong",{"data-count-target":total},String(total)),el("span",{},options.centerLabel||t("chartTotal")));
+    const donut=el("div",{class:"half-donut"},svg,center);
     const legend=el("div",{class:"donut-legend"},values.map((row,index)=>{const pct=Math.round(row.value/total*100),attrs={class:`donut-legend__row${row.onClick?" donut-legend__row--interactive":""}`,title:row.tooltip||`${row.label}: ${row.value} (${pct}%)`};if(row.onClick){attrs.type="button";attrs.onclick=row.onClick;}return el(row.onClick?"button":"div",attrs,el("i",{style:`--legend-color:${row.color||COLORS[index%COLORS.length]}`}),el("span",{},row.label),el("strong",{},`${row.value} · ${pct}%`));}));
     container.appendChild(el("div",{class:"donut-layout"},donut,legend));observeChart(container);
   }
@@ -389,13 +398,35 @@
   function renderMatrix(container,rowDefs,colDefs,valueFn,options={}){
     clear(container);
     const values=rowDefs.flatMap(r=>colDefs.map(c=>Number(valueFn(r,c))||0)),max=Math.max(1,...values);
-    const table=el("div",{class:"matrix heatmap-table",style:`--matrix-columns:${colDefs.length}`});
+    const table=el("div",{class:"matrix heatmap-table bubble-matrix",style:`--matrix-columns:${colDefs.length}`});
     table.appendChild(el("div",{class:"matrix__row matrix__row--head"},el("strong",{},""),...colDefs.map(c=>el("strong",{},c.label))));
     rowDefs.forEach((r,rowIndex)=>{
-      const cells=colDefs.map((c,colIndex)=>{const value=Number(valueFn(r,c))||0,intensity=value/max,attrs={class:`matrix__cell heatmap-cell${options.onCellClick&&value?" heatmap-cell--interactive":""}`,style:`--heat:${intensity};--chart-delay:${(rowIndex*colDefs.length+colIndex)*24}ms`,title:`${r.label} · ${c.label}: ${value}`,"aria-label":`${r.label}, ${c.label}: ${value}`};if(options.onCellClick&&value){attrs.type="button";attrs.onclick=()=>options.onCellClick(r,c,value);return el("button",attrs,el("span",{"data-count-target":value},String(value)));}return el("span",attrs,el("span",{"data-count-target":value},String(value)));});
+      const cells=colDefs.map((c,colIndex)=>{
+        const value=Number(valueFn(r,c))||0,size=value?Math.round(22+Math.sqrt(value/max)*26):0,color=c.color||COLORS[colIndex%COLORS.length];
+        const attrs={class:`matrix__cell bubble-cell${options.onCellClick&&value?" bubble-cell--interactive":""}`,style:`--chart-delay:${(rowIndex*colDefs.length+colIndex)*28}ms`,title:`${r.label} · ${c.label}: ${value}`,"aria-label":`${r.label}, ${c.label}: ${value}`};
+        const inner=value?el("span",{class:"bubble",style:`width:${size}px;height:${size}px;--bubble-color:${color}`},el("span",{"data-count-target":value},String(value))):el("span",{class:"bubble-empty","aria-hidden":"true"});
+        if(options.onCellClick&&value){attrs.type="button";attrs.onclick=()=>options.onCellClick(r,c,value);return el("button",attrs,inner);}
+        return el("span",attrs,inner);
+      });
       table.appendChild(el("div",{class:"matrix__row"},r.href?el("a",{href:r.href},r.label):el("strong",{},r.label),cells));
     });
     container.appendChild(table);
+    observeChart(container);
+  }
+  function renderRibbonChart(container,rowDefs,series,options={}){
+    clear(container);
+    const rows=rowDefs.map(row=>({...row,segments:series.map(s=>({...s,value:Number(row.values?.[s.id]||0)})).filter(s=>s.value>0)})).map(row=>({...row,total:row.segments.reduce((a,s)=>a+s.value,0)}));
+    const max=Math.max(1,...rows.map(r=>r.total));
+    container.appendChild(el("div",{class:"chart-legend"},series.map(s=>el("span",{},el("i",{style:`--legend-color:${s.color}`}),s.label))));
+    rows.forEach((row,rowIndex)=>{
+      const outer=row.total?Math.max(6,row.total/max*100):0;
+      const segs=row.segments.map(s=>{const attrs={class:"ribbon__seg",style:`flex:${s.value} 1 0;--segment-color:${s.color}`,title:`${row.label} · ${s.label}: ${s.value}`};
+        if(options.onSegmentClick){attrs.type="button";attrs.onclick=e=>{e.stopPropagation();options.onSegmentClick(row,s,s.value);};return el("button",attrs,String(s.value));}
+        return el("span",attrs,String(s.value));});
+      const logo=options.logo?el("img",{class:"ribbon__logo",src:options.logo(row.id),alt:"",loading:"lazy"}):null;
+      const label=el(row.href?"a":"span",{class:"ribbon__label",...(row.href?{href:row.href}:{})},logo,el("span",{class:"ribbon__name"},row.label));
+      container.appendChild(el("div",{class:"ribbon-row"},label,el("div",{class:"ribbon__rail"},el("div",{class:"ribbon__track",style:`width:${outer}%;--chart-delay:${rowIndex*80}ms`},segs)),el("strong",{class:"ribbon__total","data-count-target":row.total},String(row.total))));
+    });
     observeChart(container);
   }
   function renderMedia(item,compact=false){const m=item.media;if(!m?.url)return null;if(m.type==="video"){if(/\.(mp4|webm|mov)(\?|$)/i.test(m.url))return el("video",{class:compact?"media media--compact":"media",controls:true,preload:"metadata",poster:m.thumbnail_url||""},el("source",{src:m.url}));if(m.thumbnail_url)return el("div",{class:"media-link"},el("img",{src:m.thumbnail_url,alt:"",loading:"lazy"}),el("span",{class:"media-play"},"▶"));return el("div",{class:"media-placeholder"},"▶");}return el("img",{class:compact?"media media--compact":"media",src:m.thumbnail_url||m.url,alt:item.title||"",loading:"lazy",referrerpolicy:"no-referrer"});}
@@ -419,5 +450,5 @@
   setupReportDownloads();
   // Shows the exact end date for "Expiring ..." campaigns instead of the 7-day / 8-30-day bucket name.
   function expiryLabel(item){const status=String(item?.current_status||"");const end=dateOnly(item?.end_date);if(/^Expiring/i.test(status)&&end)return `${language()==="ar"?"ينتهي":"Ends"} ${formatDate(`${end}T12:00:00`)}`;return status;}
-  window.CM={expiryLabel,lifecycleFor,normalizeLifecycle,t,language,setLanguage,initLanguage,loadAuth,auth,isAdmin,loadData,triggerRefresh,resumeRefresh,submitAdminDecision,el,clear,byId,competitorName,competitorLogo,taxonomyName,formatDate,timeAgo,withinDays,countBy,getOverrides,exportOverrides,importOverrides,saveItemOverride,addNewItem,deleteCampaign,activeCampaigns,activeMerchants,socialPosts,alerts,acknowledgeAlerts,alertLabel,pill,competitorColor,renderBarChart,renderStackedBarChart,renderGroupedBarChart,renderDonutChart,renderColumnChart,renderMatrix,renderMedia,renderItemCard,renderMediaCard,openEditor,openAddCampaign,openMergeDialog,sourceRow,sourceState,sourceAgeHours,refreshHistoryRow,showError,categoryLabel,contentLabel,exportDelta};
+  window.CM={expiryLabel,lifecycleFor,normalizeLifecycle,t,language,setLanguage,initLanguage,loadAuth,auth,isAdmin,loadData,triggerRefresh,resumeRefresh,submitAdminDecision,el,clear,byId,competitorName,competitorLogo,taxonomyName,formatDate,timeAgo,withinDays,countBy,getOverrides,exportOverrides,importOverrides,saveItemOverride,addNewItem,deleteCampaign,activeCampaigns,activeMerchants,socialPosts,alerts,acknowledgeAlerts,alertLabel,pill,competitorColor,renderBarChart,renderStackedBarChart,renderGroupedBarChart,renderDonutChart,renderColumnChart,renderRibbonChart,renderMatrix,renderMedia,renderItemCard,renderMediaCard,openEditor,openAddCampaign,openMergeDialog,sourceRow,sourceState,sourceAgeHours,refreshHistoryRow,showError,categoryLabel,contentLabel,exportDelta};
 })();
