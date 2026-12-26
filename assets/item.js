@@ -343,10 +343,13 @@
     const media = document.getElementById("media");
     C.clear(media);
     const mediaItem = mediaItemForDisplay(i);
-    media.appendChild(
-      (mediaItem && C.renderMedia(mediaItem)) ||
-      C.el("div", { class: "empty-state" }, C.t("noMedia"))
-    );
+    const officialMedia = mediaItem && C.renderMedia(mediaItem);
+    const linkedImage = !officialMedia && ["campaign", "merchant_offer"].includes(i.content_type) ? C.linkedPostImage(i) : null;
+    if (officialMedia) media.appendChild(officialMedia);
+    else if (linkedImage) {
+      media.appendChild(C.el("img", { class: "media", src: linkedImage.url, alt: "", loading: "lazy", referrerpolicy: "no-referrer" }));
+      media.appendChild(C.el("p", { class: "media-source-note" }, `${C.t("imageFromPost")} · `, linkedImage.link ? C.el("a", { href: linkedImage.link, target: "_blank", rel: "noopener noreferrer" }, C.t("openPost")) : ""));
+    } else media.appendChild(C.el("div", { class: "empty-state" }, C.t("noMedia")));
 
     renderSocial();
     renderTimeline();
