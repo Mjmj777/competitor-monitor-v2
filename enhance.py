@@ -3242,6 +3242,15 @@ def consolidate_duplicates(data):
             if target is not None and distinct_official_pages(row,target):
                 row["suggested_campaign_id"]=row.get("suggested_campaign_id") or target.get("id")
                 downgraded+=1;target=None;title_blocked=True
+                # Two live pages with an identical title cannot both be counted offers
+                # (the postflight duplicate-title guard fails the whole deployment, which
+                # froze all data refreshes). Keep the higher-ranked page counted and send
+                # the other to Admin review instead of counting a duplicate.
+                if not row.get("review_approved") and row.get("source_type")!="social":
+                    row.update({"content_type":"review","suggested_record_type":record_type,"review_required":True,"active":False,"current_status":"Needs Review"})
+                    reasons=list(row.get("review_reasons") or [])
+                    if "same_title_distinct_official_page" not in reasons:reasons.append("same_title_distinct_official_page")
+                    row["review_reasons"]=reasons
         concept_key=campaign_concept_key(row)
         if target is None and concept_key:
             compatible=[candidate for candidate in kept if (
