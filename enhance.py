@@ -3351,6 +3351,40 @@ def stale_no_end_note(value):
     return any(marker in text for marker in markers)
 
 
+def resolve_duplicate_titles(data):
+    """Last guard before postflight's duplicate-title rule, scoped to counted website offers.
+
+    Classifiers may re-promote an old, expired twin page back to merchant_offer, which then
+    shares (competitor, type, title) with the live page and blocks every deployment. The
+    lower-ranked twin (not admin-approved, inactive/older) is returned to Needs Review."""
+    import unicodedata
+    _stop={"offer","offers","campaign","campaigns","promotion","promotions","promo","deal","deals","عرض","عروض","حملة","حملات"}
+    _diac=re.compile(r"[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed]")
+    def _nt(v):
+        s=unicodedata.normalize("NFKC",str(v or "")).casefold().replace("ـ","");s=_diac.sub("",s)
+        s=re.sub(r"[^\w%]+"," ",s,flags=re.UNICODE)
+        return " ".join(x for x in s.split() if x not in _stop)
+    counted={"campaign","merchant_offer"}
+    def rank(i):
+        return (bool(i.get("review_approved")),i.get("active") is not False,str(i.get("end_date") or "9999"),str(i.get("id") or ""))
+    groups={}
+    for i in data.get("items",[]):
+        if i.get("source_type")=="social" or i.get("content_type") not in counted:continue
+        tk=_nt(i.get("title"))
+        if tk:groups.setdefault((i.get("competitor_id"),i.get("content_type"),tk),[]).append(i)
+    moved=0
+    for rows in groups.values():
+        if len(rows)<2:continue
+        rows=sorted(rows,key=rank,reverse=True)
+        for r in rows[1:]:
+            if r.get("review_approved"):continue
+            r.update({"suggested_record_type":r.get("content_type"),"content_type":"review","active":False,"review_required":True,"current_status":"Needs Review"})
+            reasons=list(r.get("review_reasons") or [])
+            if "same_title_twin_page" not in reasons:reasons.append("same_title_twin_page")
+            r["review_reasons"]=reasons;moved+=1
+            print(f"[DEDUP FINAL] {r.get('id')} -> Needs Review (twin of {rows[0].get('id')})")
+    return moved
+
 def finalize_counted_statuses(data, overrides, config):
     """Recalculate counted-record status after deduplication/merging.
 
@@ -3767,6 +3801,7 @@ def main():
     apply_verified_official_classification(data,config)
     # The classifiers above re-promote verified pages; sitemap discoveries stay held.
     scan_summary["sitemap_discoveries_held"]+=hold_sitemap_discoveries(data)
+    resolve_duplicate_titles(data)
     finalize_counted_statuses(data,overrides,config)
     retire_removed_official_pages(data,state,config)
     recompute_social_analytics(data)
