@@ -58,10 +58,14 @@
     const box = document.getElementById("sc-fan");
     if (!box) return;
     C.clear(box);
-    const pool = scopeSort(scopeBase().filter((i) => i.content_type === "campaign" && C.offerThumbnail(i)));
-    const picks = []; const seen = new Set();
-    pool.forEach((i) => { if (picks.length < 7 && !seen.has(i.competitor_id)) { picks.push(i); seen.add(i.competitor_id); } });
-    pool.forEach((i) => { if (picks.length < 5 && !picks.includes(i)) picks.push(i); });
+    // One card per competitor: its latest offer that has a real image (next-latest if not).
+    const stamp = (i) => Date.parse(i.first_seen || i.published_at || i.start_date || i.last_changed || "") || 0;
+    const picks = [];
+    state.data.competitors.forEach((comp) => {
+      const rows = scopeBase().filter((i) => i.competitor_id === comp.id && C.offerThumbnail(i)).sort((x, y) => stamp(y) - stamp(x));
+      if (rows[0]) picks.push(rows[0]);
+    });
+    picks.sort((x, y) => stamp(y) - stamp(x));
     const mid = (picks.length - 1) / 2;
     picks.forEach((item, idx) => {
       const k = idx - mid;

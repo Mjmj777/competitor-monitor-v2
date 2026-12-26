@@ -267,6 +267,7 @@
     // campaign-detail webpage. Old/unproven/social images are intentionally hidden.
     if (
       !m.url ||
+      C.isGenericMedia(m.thumbnail_url || m.url) ||
       m.source_type !== "official_website" ||
       !m.source_url ||
       !official ||
