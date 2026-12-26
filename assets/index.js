@@ -58,19 +58,27 @@
     const box = document.getElementById("sc-fan");
     if (!box) return;
     C.clear(box);
-    // One card per competitor: its latest offer that has a real image (next-latest if not).
+    // One card per competitor: its latest offer whose image really loads (next-latest if not).
     const stamp = (i) => Date.parse(i.first_seen || i.published_at || i.start_date || i.last_changed || "") || 0;
-    const picks = [];
-    state.data.competitors.forEach((comp) => {
-      const rows = scopeBase().filter((i) => i.competitor_id === comp.id && C.offerThumbnail(i)).sort((x, y) => stamp(y) - stamp(x));
-      if (rows[0]) picks.push(rows[0]);
-    });
-    picks.sort((x, y) => stamp(y) - stamp(x));
+    const probe = (url) => new Promise((resolve) => { const im = new Image(); const timer = setTimeout(() => resolve(false), 5000); im.onload = () => { clearTimeout(timer); resolve(true); }; im.onerror = () => { clearTimeout(timer); resolve(false); }; im.referrerPolicy = "no-referrer"; im.src = url; });
+    const token = (renderScopeFan.token = (renderScopeFan.token || 0) + 1);
+    Promise.all(state.data.competitors.map(async (comp) => {
+      const rows = scopeBase().filter((i) => i.competitor_id === comp.id && C.offerThumbnail(i)).sort((x, y) => stamp(y) - stamp(x)).slice(0, 12);
+      for (const item of rows) { if (await probe(C.offerThumbnail(item).url)) return item; }
+      return null;
+    })).then((found) => { if (token === renderScopeFan.token) drawFan(found.filter(Boolean).sort((x, y) => stamp(y) - stamp(x))); });
+    drawStats();
+  }
+  function drawFan(picks) {
+    const box = document.getElementById("sc-fan");
+    C.clear(box);
     const mid = (picks.length - 1) / 2;
     picks.forEach((item, idx) => {
       const k = idx - mid;
       box.appendChild(C.el("a", { class: "sc-fan__card", href: `item.html?id=${encodeURIComponent(item.id)}`, style: `--k:${k};--z:${20 - Math.abs(Math.round(k))}` }, scopeMedia(item, "sc-fan__img"), C.el("div", { class: "sc-fan__body" }, C.el("strong", {}, String(item.title || "").slice(0, 52)), C.el("small", {}, C.competitorName(C.byId(state.data.competitors)[item.competitor_id])))));
     });
+  }
+  function drawStats() {
     const camps = scopeBase().filter((i) => i.content_type === "campaign");
     const stats = document.getElementById("sc-hero-stats");
     C.clear(stats);
