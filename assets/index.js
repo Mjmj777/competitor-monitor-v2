@@ -58,14 +58,14 @@
     const box = document.getElementById("sc-fan");
     if (!box) return;
     C.clear(box);
-    // One card per competitor: its latest offer whose image really loads (next-latest if not).
+    // One card per competitor: its latest campaign with a working image; else its latest campaign.
     const stamp = (i) => Date.parse(i.first_seen || i.published_at || i.start_date || i.last_changed || "") || 0;
     const probe = (url) => new Promise((resolve) => { const im = new Image(); const timer = setTimeout(() => resolve(false), 5000); im.onload = () => { clearTimeout(timer); resolve(true); }; im.onerror = () => { clearTimeout(timer); resolve(false); }; im.referrerPolicy = "no-referrer"; im.src = url; });
     const token = (renderScopeFan.token = (renderScopeFan.token || 0) + 1);
     Promise.all(state.data.competitors.map(async (comp) => {
-      const rows = scopeBase().filter((i) => i.competitor_id === comp.id && C.offerThumbnail(i)).sort((x, y) => stamp(y) - stamp(x)).slice(0, 12);
-      for (const item of rows) { if (await probe(C.offerThumbnail(item).url)) return item; }
-      return null;
+      const all = scopeBase().filter((i) => i.competitor_id === comp.id && i.content_type === "campaign").sort((x, y) => stamp(y) - stamp(x));
+      for (const item of all.filter((i) => C.offerThumbnail(i)).slice(0, 12)) { if (await probe(C.offerThumbnail(item).url)) return item; }
+      return all[0] || null; // no working image at all: show its latest campaign on a logo tile
     })).then((found) => { if (token === renderScopeFan.token) drawFan(found.filter(Boolean).sort((x, y) => stamp(y) - stamp(x))); });
     drawStats();
   }
