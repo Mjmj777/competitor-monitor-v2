@@ -2350,7 +2350,7 @@ def _is_winner_post(post):
 
 _CAMPAIGN_MECHANICS={"prize_draw","cashback","fee_waiver","reward","spend_reward","referral"}
 _MERCHANT_SIGNAL=re.compile(r"\bpromo\s*code\b|\bcode\b|كود|الكود|باستخدام\s+بطاق|ادفع(?:ي)?\s+ببطاق|using\s+(?:our|your)\s+(?:\w+\s+)?cards?|pay\s+with\s+(?:our|your)\s+(?:\w+\s+)?cards?|"
-                           r"\boff\s+(?:your\s+)?[a-z][\w&'’ -]{1,40}\s+(?:orders?|purchases?|bookings?)\b|discount\s+(?:at|with|from)\s|خصم\s*(?:\d+\s*%\s*)?(?:إضافي\s+)?(?:مع|من|لدى)\s|من\s+(?:متجر|مطعم)",re.I)
+                           r"\boff\s+(?:your\s+)?[a-z][\w&'’ -]{1,40}\s+(?:orders?|purchases?|bookings?)\b|discount\s+(?:at|with|from)\s|خصم\s*(?:إضافي\s+)?(?:\d+\s*%\s*)?(?:إضافي\s+)?(?:مع|من|لدى|على\s+مشترياتك\s+من)\s|من\s+(?:متجر|مطعم)",re.I)
 _NOT_A_CAMPAIGN=re.compile(r"تمويل|\bfinanc|\bloan\b|بالخطأ|بالغلط|by\s+mistake|stand\s+with|نقف\s+مع|تعزي|condolence",re.I)
 # "سحب" alone also means "withdraw" (money); only draw phrases count.
 _PRIZE_WORDS=re.compile(r"\bwin\b|winners?|prizes?|\bdraw\b|giveaway|chance\s+to|اربح|فوز|فائز|جائز|السحب\s+على|سحب\s+على|بنسحب|ادخل\s+السحب|سحوبات|السحب\s+الأسبوعي|السحب\s+الشهري",re.I)
@@ -2489,6 +2489,22 @@ def capture_social_campaigns(data,config):
         members.sort(key=lambda n:n["at"])
         posts=[n["post"] for n in members]
         comp=posts[0].get("competitor_id")
+        # A thread whose posts are already evidence of a Merchant Offer is that offer, not a
+        # campaign of its own (e.g. "extra 15% at eXtra with Alinma Pay cards").
+        merchant_votes=Counter(p["campaign_id"] for p in posts if p.get("campaign_id") in byid and byid[p["campaign_id"]].get("content_type")=="merchant_offer")
+        merchant_link=None
+        if merchant_votes:
+            best_id,best_count=merchant_votes.most_common(1)[0]
+            thread_text=" ".join(f"{p.get('title','')} {p.get('snippet','')}" for p in posts)
+            if best_count*2>=len(posts) and not _PRIZE_WORDS.search(thread_text):merchant_link=byid[best_id]
+        if merchant_link:
+            stale=byid.get(f"social-campaign:{comp}:{hash_text(comp,posts[0].get('id'))[:16]}")
+            if stale and stale.get("content_type")=="campaign" and not stale.get("review_approved"):
+                stale.update({"content_type":"awareness","active":False,"current_status":"Superseded","review_required":False,"superseded_by":merchant_link.get("id")})
+            for post in posts:
+                if post.get("campaign_id")!=merchant_link.get("id"):_link_social_post(post,merchant_link,"official_social_merchant_thread")
+            summary["merchant_threads_skipped"]=summary.get("merchant_threads_skipped",0)+1
+            continue
         union={k:set().union(*(n["sig"][k] for n in members)) for k in ("hashtags","amounts","prizes","topics","mechanics")}
         start=members[0]["at"];last=members[-1]["at"]
         texts=" ".join(f"{p.get('title','')} {p.get('snippet','')}" for p in posts)
@@ -2614,6 +2630,18 @@ def capture_social_campaigns(data,config):
                 best=prize_campaigns[0]
         if best:
             _link_social_post(post,best,"winner_announcement_thread");post["post_role"]="winner_announcement";summary["winner_posts_linked"]+=1
+    # Retire earlier social "campaigns" that are really partner/merchant discounts: none of their
+    # linked posts qualifies as a campaign any more, and at least one carries a merchant signal.
+    made={r.get("id") for r in created}
+    retired=0
+    for record in items:
+        rid=str(record.get("id",""))
+        if not rid.startswith("social-campaign:") or rid in made or record.get("content_type")!="campaign" or record.get("review_approved") or record.get("manual_override"):continue
+        linked=[p for p in items if p.get("source_type")=="social" and p.get("campaign_id")==rid]
+        if not linked or any(_social_campaign_candidate(p) for p in linked):continue
+        if any(_MERCHANT_SIGNAL.search(_social_text(p)) for p in linked):
+            record.update({"content_type":"awareness","active":False,"current_status":"Superseded","review_required":False,"superseded_reason":"merchant_discount_not_campaign"});retired+=1
+    summary["merchant_like_campaigns_retired"]=retired
     data["social_campaign_capture"]={**summary,"at":iso(current)}
     if summary["threads"]:
         print(f"[SOCIAL CAMPAIGNS] threads={summary['threads']} matched_official={summary['linked_to_official']} created={summary['created']} posts_linked={summary['posts_linked']} winners_linked={summary['winner_posts_linked']}",flush=True)
