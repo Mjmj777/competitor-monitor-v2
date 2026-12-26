@@ -13,108 +13,125 @@
     marketEventFilter: "",
     filters: { q: "", competitor: "", category: "", source: "", reviewReason: "" },
   };
-  const LAYOUT_PREVIEW_KEY = "cm_home_layout_preview";
-  const HOME_LAYOUTS = new Set(["classic", "intelligence-os", "fan"]);
-
-  function publishedHomeLayout() {
-    const value = state.data?.site_preferences?.home_layout;
-    return HOME_LAYOUTS.has(value) ? value : "classic";
-  }
-
-  function effectiveHomeLayout() {
-    if (C.isAdmin()) {
-      const preview = localStorage.getItem(LAYOUT_PREVIEW_KEY);
-      if (HOME_LAYOUTS.has(preview)) return preview;
+  // ---- Scope home: fan hero + campaigns explorer (the only home layout) ----
+  const scope = { type: "campaign", comp: "", off: new Set(), tab: "all", page: 1, perPage: 4 };
+  const DAY = 86400000;
+  const isAr = () => C.language() === "ar";
+  const catName = (id) => { const c = (state.data.categories || []).find((x) => x.id === id); return c ? (isAr() ? c.name_ar : c.name_en) || id : id; };
+  const scopeBase = () => state.data.items.filter((i) => i.active !== false && i.source_type !== "social" && (i.content_type === "campaign" || i.content_type === "merchant_offer"));
+  const daysLeft = (item) => { if (!item.end_date) return null; const end = validDate(item.end_date); return end ? Math.ceil((end.getTime() - Date.now()) / DAY) : null; };
+  const isNew = (item) => { const t = Date.parse(item.first_seen || ""); return Number.isFinite(t) && Date.now() - t <= 7 * DAY; };
+  const itemCat = (item) => item.primary_category || "other";
+  const scopeRows = (ignore = {}) => scopeBase().filter((i) =>
+    i.content_type === scope.type
+    && (ignore.comp || !scope.comp || i.competitor_id === scope.comp)
+    && (ignore.cat || !scope.off.has(itemCat(i)))
+    && (ignore.tab || scope.tab === "all" || (scope.tab === "new" && isNew(i)) || (scope.tab === "soon" && daysLeft(i) !== null && daysLeft(i) >= 0 && daysLeft(i) <= 14)));
+  const scopeSort = (rows) => rows.slice().sort((a, b) => (daysLeft(a) === null) - (daysLeft(b) === null) || (daysLeft(a) ?? 0) - (daysLeft(b) ?? 0));
+  const lightLogo = (id) => `assets/logos/${String(id).replace(/[^a-z0-9-]/gi, "")}.webp?v=2`;
+  const logoTile = (item) => C.el("div", { class: "sc-tile", style: `--c:${C.competitorColor(item.competitor_id)}` }, C.el("img", { src: C.competitorLogo(item.competitor_id), alt: "" }));
+  function scopeMedia(item, cls) {
+    const box = C.el("div", { class: cls }, logoTile(item));
+    const thumb = C.offerThumbnail(item);
+    if (thumb) {
+      const img = C.el("img", { class: "sc-cover", src: thumb.url, alt: "", loading: "lazy", referrerpolicy: "no-referrer" });
+      img.onerror = () => img.remove();
+      box.appendChild(img);
     }
-    return publishedHomeLayout();
+    return box;
   }
-
-  function applyHomeLayout(layout = effectiveHomeLayout()) {
-    const selected = HOME_LAYOUTS.has(layout) ? layout : "classic";
-    document.body.classList.toggle("layout-intelligence-os", selected === "intelligence-os");
-    document.body.classList.toggle("layout-classic", selected === "classic");
-    document.body.classList.toggle("layout-fan", selected === "fan");
-    if (selected === "fan" && !document.querySelector("link[data-fan-fonts]")) { const link = document.createElement("link"); link.dataset.fanFonts = "1"; link.rel = "stylesheet"; link.href = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400;500;600;700&display=swap"; document.head.appendChild(link); }
-    const fanBox = document.getElementById("fan-hero"); if (fanBox) fanBox.hidden = selected !== "fan";
-    if (selected === "fan" && state.data) renderFanHero();
-    document.body.dataset.homeLayout = selected;
-    const headline = document.querySelector("#overview h1");
-    const subheadline = document.querySelector("#overview > .hero__copy > p");
-    if (headline) headline.textContent = C.t(selected === "classic" ? "appTitle" : "marketOverview");
-    if (subheadline) subheadline.textContent = C.t(selected === "classic" ? "appSubtitle" : "marketOverviewDetail");
-    renderLayoutPreviewBadge(selected);
+  function scopeCard(item) {
+    const comp = C.byId(state.data.competitors)[item.competitor_id];
+    const d = daysLeft(item);
+    const when = d === null ? C.t("scNoEnd") : d < 0 ? C.formatDate(item.end_date) : d <= 14 ? C.t("scDaysLeft").replace("{n}", String(d)) : `${C.t("scEnds")} ${C.formatDate(item.end_date)}`;
+    const thumb = C.offerThumbnail(item);
+    const media = scopeMedia(item, "sc-card__media");
+    if (isNew(item)) media.appendChild(C.el("span", { class: "sc-badge sc-badge--new" }, C.t("scNew")));
+    else if (thumb && thumb.kind === "post") media.appendChild(C.el("span", { class: "sc-badge" }, C.t("scFromPost")));
+    return C.el("a", { class: "sc-card", href: `item.html?id=${encodeURIComponent(item.id)}` },
+      C.el("header", {}, C.el("span", { class: "sc-lg" }, C.el("img", { src: lightLogo(item.competitor_id), alt: "" })), C.el("strong", {}, C.competitorName(comp))),
+      media,
+      C.el("h3", {}, item.title || "—"),
+      C.el("footer", {}, C.el("span", { class: "sc-chip", style: `--c:${CATEGORY_COLORS[itemCat(item)] || "#a3abb8"}` }, catName(itemCat(item))), C.el("span", { class: `sc-when${d !== null && d >= 0 && d <= 14 ? " is-hot" : ""}` }, when)));
   }
-
-  function renderLayoutPreviewBadge(selected) {
-    document.getElementById("layout-preview-badge")?.remove();
-    if (!C.isAdmin() || selected === publishedHomeLayout()) return;
-    const badge = C.el("button", { id: "layout-preview-badge", type: "button", class: "layout-preview-badge", onclick: openSiteExperience }, `${C.t("previewingLayout")}: ${selected === "intelligence-os" ? C.t("intelligenceOsView") : selected === "fan" ? C.t("fanView") : C.t("classicView")}`);
-    document.body.appendChild(badge);
-  }
-
-  function renderFanHero() {
-    const box = document.getElementById("fan-hero");
-    if (!box || !state.data) return;
+  function renderScopeFan() {
+    const box = document.getElementById("sc-fan");
+    if (!box) return;
     C.clear(box);
-    const active = campaigns();
-    const now = Date.now();
-    const endsIn = (item) => { const end = validDate(item.end_date); return end ? (end.getTime() - now) / 86400000 : null; };
-    const endingWeek = active.filter((item) => { const d = endsIn(item); return d !== null && d >= 0 && d <= 7; }).length;
-    const cards = state.data.competitors.map((competitor) => {
-      const rows = active.filter((item) => item.competitor_id === competitor.id);
-      const next = rows.map((item) => ({ item, d: endsIn(item) })).filter((r) => r.d !== null && r.d >= 0).sort((a, b) => a.d - b.d)[0];
-      return { competitor, total: rows.length, next };
-    }).sort((a, b) => b.total - a.total);
-    const mid = (cards.length - 1) / 2;
-    const stage = C.el("div", { class: "fan-stage", "aria-label": C.t("campaignsByCompetitor") });
-    cards.forEach(({ competitor, total, next }, index) => {
-      const offset = index - mid;
-      stage.appendChild(C.el("a", { class: "fan-card", href: `competitor.html?id=${competitor.id}`, style: `--off:${offset};--abs:${Math.abs(offset)};--fan-color:${C.competitorColor(competitor.id)};--i:${index}`, title: `${C.competitorName(competitor)}: ${total}` },
-        C.el("span", { class: "fan-card__logo" }, C.el("img", { src: `assets/logos/${competitor.id}.webp?v=2`, alt: "" })),
-        C.el("strong", { class: "fan-card__count" }, String(total)),
-        C.el("span", { class: "fan-card__label" }, C.t("fanCampaigns")),
-        C.el("span", { class: "fan-card__name" }, C.competitorName(competitor)),
-        C.el("small", { class: "fan-card__next" }, next ? `${C.t("fanNextEnd")} · ${C.formatDate(next.item.end_date)}` : C.t("fanNoEnd"))));
+    const pool = scopeSort(scopeBase().filter((i) => i.content_type === "campaign" && C.offerThumbnail(i)));
+    const picks = []; const seen = new Set();
+    pool.forEach((i) => { if (picks.length < 7 && !seen.has(i.competitor_id)) { picks.push(i); seen.add(i.competitor_id); } });
+    pool.forEach((i) => { if (picks.length < 5 && !picks.includes(i)) picks.push(i); });
+    const mid = (picks.length - 1) / 2;
+    picks.forEach((item, idx) => {
+      const k = idx - mid;
+      box.appendChild(C.el("a", { class: "sc-fan__card", href: `item.html?id=${encodeURIComponent(item.id)}`, style: `--k:${k};--z:${20 - Math.abs(Math.round(k))}` }, scopeMedia(item, "sc-fan__img"), C.el("div", { class: "sc-fan__body" }, C.el("strong", {}, String(item.title || "").slice(0, 52)), C.el("small", {}, C.competitorName(C.byId(state.data.competitors)[item.competitor_id])))));
     });
-    const accent = (text) => C.el("em", {}, text);
-    const rivals = C.t("fanAcross").replace("{n}", "\u0000").split("\u0000");
-    const headline = C.el("h2", { class: "fan-hero__title" }, rivals[0], accent(String(cards.length)), rivals[1] || "", C.el("br"), endingWeek ? C.t("fanEnding").replace("{k}", String(endingWeek)) : C.t("fanEndingNone"));
-    const copy = C.el("div", { class: "fan-hero__copy" },
-      C.el("div", { class: "fan-hero__big" }, C.el("strong", { "data-count-target": active.length }, String(active.length)), C.el("span", {}, C.t("fanActiveNow"))),
-      headline,
-      C.el("p", {}, C.t("fanTagline")),
-      C.el("div", { class: "fan-hero__cta" }, C.el("a", { class: "fan-btn fan-btn--dark", href: "#market-analytics" }, C.t("fanSeeAnalytics")), C.el("a", { class: "fan-btn", href: "#competitors" }, C.t("fanViewCompetitors"))));
-    box.append(copy, stage);
-    requestAnimationFrame(() => requestAnimationFrame(() => box.classList.add("is-fanned")));
-    box.querySelectorAll("[data-count-target]").forEach((node) => { node.textContent = String(node.dataset.countTarget); });
+    const camps = scopeBase().filter((i) => i.content_type === "campaign");
+    const stats = document.getElementById("sc-hero-stats");
+    C.clear(stats);
+    [[camps.length, C.t("scActiveCampaigns")], [camps.filter((i) => daysLeft(i) !== null && daysLeft(i) >= 0 && daysLeft(i) <= 14).length, C.t("scSoon")], [camps.filter(isNew).length, C.t("scNew")]].forEach(([n, l]) => stats.appendChild(C.el("div", {}, C.el("b", {}, String(n)), C.el("span", {}, l))));
   }
-
-  function renderIntelligenceField() {
-    const container = document.getElementById("intelligence-field");
-    if (!container || !state.data) return;
-    C.clear(container);
-    const active = campaigns();
-    const rows = state.data.competitors.map((competitor) => ({ competitor, total: active.filter((item) => item.competitor_id === competitor.id).length })).sort((a, b) => b.total - a.total);
-    const max = Math.max(1, ...rows.map((row) => row.total));
-    container.appendChild(C.el("header", { class: "intelligence-field__head" }, C.el("h2", {}, C.t("campaignsByCompetitor")), C.el("span", {}, `${active.length} · ${C.t("activeCampaigns")}`)));
-    const bars = C.el("div", { class: "intelligence-field__bars" });
-    rows.forEach(({ competitor, total }) => bars.appendChild(C.el("a", { class: "intelligence-field__row", href: `competitor.html?id=${competitor.id}`, "aria-label": `${C.competitorName(competitor)}: ${total}` }, C.el("span", {}, C.competitorName(competitor)), C.el("i", { class: "intelligence-field__track" }, C.el("i", { class: "intelligence-field__fill", style: `width:${Math.max(4, total / max * 100)}%;--field-color:${C.competitorColor(competitor.id)}` })), C.el("strong", {}, String(total)))));
-    container.appendChild(bars);
+  function renderScope() {
+    const box = document.getElementById("scope-home");
+    if (!box || !state.data) return;
+    const left = document.getElementById("sc-competitors"); C.clear(left);
+    const typeRows = scopeBase().filter((i) => i.content_type === scope.type);
+    state.data.competitors.map((c) => ({ c, n: typeRows.filter((i) => i.competitor_id === c.id).length, w: typeRows.filter((i) => i.competitor_id === c.id && isNew(i)).length }))
+      .sort((a, b) => b.n - a.n).forEach(({ c, n, w }) => {
+        const row = C.el("div", { class: `sc-comp${scope.comp === c.id ? " is-on" : ""}`, role: "button", tabindex: "0" },
+          C.el("span", { class: "sc-lg sc-lg--l" }, C.el("img", { src: lightLogo(c.id), alt: "" })),
+          C.el("span", { class: "sc-comp__n" }, C.competitorName(c)), C.el("b", { class: "sc-num" }, String(n)), C.el("span", { class: `sc-delta${w ? " is-up" : ""}` }, w ? `+${w}` : "—"),
+          C.el("a", { class: "sc-go", href: `competitor.html?id=${c.id}`, title: C.competitorName(c), onclick: (e) => e.stopPropagation() }, "↗"));
+        if (C.isAdmin()) row.appendChild(C.el("button", { type: "button", class: "sc-refresh", "data-refresh-control": "true", title: C.t("checkNow"), onclick: (e) => { e.stopPropagation(); C.triggerRefresh(c.id, e.currentTarget); } }, "⟳"));
+        const pick = () => { scope.comp = scope.comp === c.id ? "" : c.id; scope.page = 1; renderScope(); };
+        row.onclick = pick; row.onkeydown = (e) => { if (e.key === "Enter") pick(); };
+        left.appendChild(row);
+      });
+    const cats = document.getElementById("sc-cats"); C.clear(cats);
+    const catPool = scopeRows({ cat: true });
+    Object.keys(CATEGORY_COLORS).concat(["merchant"]).filter((id, i, a) => a.indexOf(id) === i && catPool.some((r) => itemCat(r) === id)).forEach((id) => {
+      const off = scope.off.has(id);
+      const input = C.el("input", { type: "checkbox", onchange: () => { off ? scope.off.delete(id) : scope.off.add(id); scope.page = 1; renderScope(); } });
+      input.checked = !off;
+      cats.appendChild(C.el("label", { class: `sc-check${off ? " is-off" : ""}` }, input, C.el("i", { style: `--c:${CATEGORY_COLORS[id] || "#b79cff"}` }), C.el("span", {}, catName(id)), C.el("em", {}, String(catPool.filter((r) => itemCat(r) === id).length))));
+    });
+    const rows = scopeSort(scopeRows());
+    const pages = Math.max(1, Math.ceil(rows.length / scope.perPage));
+    scope.page = Math.min(scope.page, pages);
+    document.getElementById("sc-title").textContent = scope.type === "campaign" ? C.t("scActiveCampaigns") : C.t("scMerchantOffers");
+    document.getElementById("sc-count").textContent = String(rows.length);
+    document.querySelectorAll("[data-sc-type]").forEach((b) => b.classList.toggle("is-on", b.dataset.scType === scope.type));
+    document.querySelectorAll("[data-sc-tab]").forEach((b) => b.classList.toggle("is-on", b.dataset.scTab === scope.tab));
+    const grid = document.getElementById("sc-grid"); C.clear(grid);
+    rows.slice((scope.page - 1) * scope.perPage, scope.page * scope.perPage).forEach((i) => grid.appendChild(scopeCard(i)));
+    if (!rows.length) grid.appendChild(C.el("div", { class: "sc-empty" }, C.t("scNothing")));
+    const pg = document.getElementById("sc-pages"); C.clear(pg);
+    const shown = []; for (let p = 1; p <= pages; p++) if (p <= 3 || p === pages || Math.abs(p - scope.page) <= 1) shown.push(p);
+    let last = 0;
+    shown.forEach((p) => { if (p - last > 1) pg.appendChild(C.el("span", {}, "…")); last = p; pg.appendChild(C.el("button", { type: "button", class: p === scope.page ? "is-on" : "", onclick: () => { scope.page = p; renderScope(); } }, String(p))); });
+    pg.hidden = pages < 2;
+    const bars = document.getElementById("sc-bars"); C.clear(bars);
+    const byCat = {}; rows.forEach((r) => { byCat[itemCat(r)] = (byCat[itemCat(r)] || 0) + 1; });
+    const max = Math.max(1, ...Object.values(byCat));
+    Object.entries(byCat).sort((a, b) => b[1] - a[1]).forEach(([id, n]) => bars.appendChild(C.el("div", { class: "sc-bar" }, C.el("span", {}, catName(id)), C.el("i", { style: `width:${Math.max(6, n / max * 100)}%;background:${CATEGORY_COLORS[id] || "#b79cff"}` }), C.el("b", {}, String(n)))));
+    const posts = document.getElementById("sc-posts"); C.clear(posts);
+    const ICON = { instagram: "IG", x: "X", facebook: "f", tiktok: "TT" };
+    state.data.items.filter((i) => i.source_type === "social" && i.published_at && (!scope.comp || i.competitor_id === scope.comp))
+      .sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at)).slice(0, 4)
+      .forEach((p) => posts.appendChild(C.el("a", { class: "sc-post", href: p.link || "#", target: "_blank", rel: "noopener" }, C.el("span", { class: "sc-post__ic" }, ICON[p.platform] || "•"), C.el("div", {}, C.el("strong", {}, C.competitorName(C.byId(state.data.competitors)[p.competitor_id])), C.el("small", {}, ` · ${C.timeAgo(p.published_at)}`), C.el("p", {}, String(p.snippet || p.title || "").slice(0, 140))))));
+    const sug = document.getElementById("sc-suggest");
+    if (sug) {
+      const n = state.data.items.filter((i) => i.active !== false && i.content_type === "review" && (i.review_reasons || []).includes("potential_merchant_offer_unmatched")).length;
+      sug.hidden = !(C.isAdmin() && n);
+      sug.textContent = C.t("scSuggest").replace("{n}", String(n));
+    }
   }
-
-  function openSiteExperience() {
-    if (!C.isAdmin()) return;
-    document.getElementById("cm-site-experience")?.remove();
-    let selected = effectiveHomeLayout();
-    const status = C.el("span", { class: "review-save-status-inline" });
-    const choice = (value, label, hint) => C.el("button", { type: "button", class: `layout-choice${selected === value ? " is-selected" : ""}`, onclick: (event) => {
-      selected = value;
-      event.currentTarget.parentElement.querySelectorAll(".layout-choice").forEach((node) => node.classList.toggle("is-selected", node === event.currentTarget));
-    } }, C.el("span", { class: `layout-choice__preview layout-choice__preview--${value}` }, C.el("i", {}), C.el("i", {}), C.el("i", {})), C.el("strong", {}, label), C.el("small", {}, hint));
-    const choices = C.el("div", { class: "layout-choices" }, choice("classic", C.t("classicView"), C.t("classicViewHint")), choice("intelligence-os", C.t("intelligenceOsView"), C.t("intelligenceOsViewHint")), choice("fan", C.t("fanView"), C.t("fanViewHint")));
-    const modal = C.el("div", { id: "cm-site-experience", class: "modal-backdrop" }, C.el("section", { class: "modal modal--compact site-experience-modal" }, C.el("header", { class: "modal__header" }, C.el("h2", {}, C.t("siteExperienceTitle")), C.el("button", { class: "icon-button", onclick: () => modal.remove() }, "×")), C.el("div", { class: "modal__body" }, C.el("p", { class: "editor-note" }, C.t("siteExperienceHint")), C.el("p", { class: "published-layout-note" }, `${C.t("publishedLayout")}: ${publishedHomeLayout() === "intelligence-os" ? C.t("intelligenceOsView") : C.t("classicView")}`), choices, status), C.el("footer", { class: "modal__footer" }, C.el("button", { class: "button button--ghost", onclick: () => modal.remove() }, C.t("cancel")), C.el("button", { class: "button button--secondary", onclick: () => { localStorage.setItem(LAYOUT_PREVIEW_KEY, selected); applyHomeLayout(selected); renderIntelligenceField(); renderCompetitors(); modal.remove(); } }, C.t("previewLayout")), C.el("button", { class: "button button--primary", onclick: (event) => { event.currentTarget.disabled = true; localStorage.setItem(LAYOUT_PREVIEW_KEY, selected); C.submitAdminDecision({ action: "set_site_layout", item_ids: ["site:home-layout"], layout: selected }, status); } }, C.t("publishLayout")))));
-    document.body.appendChild(modal);
-    modal.addEventListener("click", (event) => { if (event.target === modal) modal.remove(); });
+  function bindScope() {
+    document.querySelectorAll("[data-sc-type]").forEach((b) => b.onclick = () => { scope.type = b.dataset.scType; scope.page = 1; renderScope(); });
+    document.querySelectorAll("[data-sc-tab]").forEach((b) => b.onclick = () => { scope.tab = b.dataset.scTab; scope.page = 1; renderScope(); });
+    const hash = () => { if (location.hash === "#merchant-offers") { scope.type = "merchant_offer"; scope.page = 1; renderScope(); document.getElementById("scope-home")?.scrollIntoView(); } };
+    window.addEventListener("hashchange", hash); hash();
   }
 
   const CATEGORY_COLORS = {
@@ -475,23 +492,6 @@
     node.classList.toggle("meta-chip--warning", delayed);
   }
 
-  function renderCompetitors() {
-    const box = document.getElementById("competitor-grid");
-    C.clear(box);
-    state.data.competitors.forEach((competitor) => {
-      const competitorRows = state.data.items.filter((item) => item.competitor_id === competitor.id);
-      const current = C.activeCampaigns(competitorRows).sort((a, b) => new Date(b.first_seen || b.published_at || b.start_date || b.last_changed || 0) - new Date(a.first_seen || a.published_at || a.start_date || a.last_changed || 0));
-      const latest = current[0]?.first_seen || current[0]?.published_at || current[0]?.last_changed;
-      const list = C.el("div", { class: "campaign-preview-list" });
-      if (!current.length) list.appendChild(C.el("div", { class: "campaign-preview-empty" }, C.t("noCurrentCampaigns")));
-      current.slice(0, 3).forEach((item) => list.appendChild(C.el("a", { class: "campaign-preview", href: `item.html?id=${encodeURIComponent(item.id)}` }, C.el("div", {}, C.el("strong", {}, item.title || "—"), C.el("small", {}, `${C.categoryLabel(item, state.data)}${item.current_status ? ` · ${C.expiryLabel(item)}` : ""}`)), C.el("span", { class: "campaign-preview__arrow" }, "›"))));
-      const actions = C.el("div", { class: "competitor-card__actions" });
-      if (C.isAdmin()) actions.appendChild(C.el("button", { type: "button", class: "button button--primary", "data-refresh-control": "true", onclick: (event) => C.triggerRefresh(competitor.id, event.currentTarget) }, C.t("checkNow")));
-      actions.appendChild(C.el("a", { class: "button button--secondary competitor-card__viewall", href: `competitor.html?id=${competitor.id}` }, C.t("viewAllCampaigns")));
-      box.appendChild(C.el("article", { class: "competitor-card competitor-card--campaigns" }, C.el("a", { class: `competitor-logo-stage competitor-logo-stage--${competitor.id}`, href: `competitor.html?id=${competitor.id}`, "aria-label": C.competitorName(competitor) }, C.el("img", { src: C.competitorLogo(competitor.id), alt: `${C.competitorName(competitor)} logo`, loading: "lazy" })), C.el("div", { class: "competitor-card__head" }, C.el("div", {}, C.el("h3", {}, C.competitorName(competitor)), latest ? C.el("small", { class: "competitor-last-new" }, `${C.t("lastNewOffer")}: ${C.formatDate(latest)}`) : null), C.el("span", { class: "count-badge" }, String(current.length))), list, actions));
-    });
-  }
-
   function renderMedia() {
     const box = document.getElementById("media-grid");
     C.clear(box);
@@ -718,8 +718,6 @@
     document.getElementById("import-file").onchange = (event) => event.target.files[0] && C.importOverrides(event.target.files[0]);
     document.getElementById("add-campaign").onclick = () => C.openAddCampaign(state.data);
     document.getElementById("delta-export").onclick = () => C.exportDelta(state.data);
-    const experience = document.getElementById("site-experience");
-    if (experience && C.isAdmin()) experience.onclick = openSiteExperience;
   }
 
   function applyPermissions() {
@@ -744,9 +742,8 @@
     renderFreshness();
     renderDecisionSignals();
     renderCharts();
-    renderCompetitors();
-    renderIntelligenceField();
-    if (document.body.classList.contains("layout-fan")) renderFanHero();
+    renderScopeFan();
+    renderScope();
     renderMedia();
     setupFilters();
     renderList();
@@ -758,11 +755,11 @@
       await C.loadAuth();
       applyPermissions();
       state.data = await C.loadData();
-      applyHomeLayout();
       document.getElementById("loading").hidden = true;
       document.getElementById("content").hidden = false;
       renderAll();
       bind();
+      bindScope();
       C.resumeRefresh();
       window.addEventListener("cm:language", () => location.reload());
     } catch (error) {

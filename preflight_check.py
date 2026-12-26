@@ -260,7 +260,7 @@ try:
         fail('Admin competitor refresh control is missing from competitor.html')
     if '/__refresh' not in common or 'if(!isAdmin())return false' not in common:
         fail('Client refresh helper is missing its Admin guard')
-    if 'triggerRefresh("all"' not in indexjs or not re.search(r'triggerRefresh\((?:comp|competitor)\.id',indexjs):
+    if 'triggerRefresh("all"' not in indexjs or not re.search(r'triggerRefresh\((?:comp|competitor|c)\.id',indexjs):
         fail('Home page must support refresh-all and per-competitor refresh')
     if 'triggerRefresh(state.competitor.id' not in competitorjs:
         fail('Competitor page scoped refresh is not connected')
@@ -349,8 +349,8 @@ try:
     if 'merge_campaigns' not in worker or 'undo_merge' not in worker or 'merge_campaigns' not in apply_review or 'undo_merge' not in apply_review:
         fail('Admin campaign merge/undo contract is incomplete')
     index_source=(BASE/'assets/index.js').read_text(encoding='utf-8')
-    if 'set_site_layout' not in worker or 'set_site_layout' not in apply_review or 'set_site_layout' not in index_source:
-        fail('Admin Site Experience publish contract is incomplete')
+    if 'set_site_layout' not in worker or 'set_site_layout' not in apply_review:
+        fail('Admin layout publish contract is incomplete')
     if 'intelligence-os' not in (BASE/'enhance.py').read_text(encoding='utf-8'):
         fail('Published Site Experience is not preserved by enhance.py')
     if 'Another review decision is being saved' in worker:
@@ -386,10 +386,10 @@ try:
     dark_logo_ids=('barq','tiqmo')
     missing_dark=[logo_id for logo_id in dark_logo_ids if not (BASE/'assets/logos'/f'{logo_id}-dark.png').is_file()]
     if missing_dark: fail('Missing Intelligence OS logo variants: '+', '.join(missing_dark))
-    if 'class="section-nav"' not in idx or 'id="competitors"' not in idx:
+    if 'class="section-nav"' not in idx or 'id="scope-home"' not in idx:
         fail('Home-page section navigation is incomplete')
-    if 'id="intelligence-field"' not in idx or 'id="site-experience"' not in idx:
-        fail('Intelligence OS or Admin Site Experience UI is incomplete')
+    if 'id="sc-fan"' not in idx or 'id="sc-grid"' not in idx or 'id="sc-competitors"' not in idx:
+        fail('Scope home UI (fan hero, campaigns grid, competitors list) is incomplete')
     if 'market-orbit' in idx or 'market-orbit' in index_source:
         fail('Retired Market Orbit layout is still present')
     if 'competitorLogo' not in common or 'id="competitor-logo"' not in competitor:

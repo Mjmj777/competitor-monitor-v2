@@ -174,7 +174,7 @@ assert.match(indexSource, /upcomingExpiries7d/, "Seven-day expiry signal is miss
 assert.match(indexSource, /recent-market-changes/, "Recent verified market changes are missing");
 assert.match(indexSource, /inCampaignChangePeriod/, "Campaign change custom-period filtering is missing");
 assert.match(indexSource, /campaignChangeCustom/, "Custom campaign change state is missing");
-assert.match(indexSource, /C\.competitorLogo\(competitor\.id\)/, "Competitor cards must render logo assets");
+assert.match(indexSource, /C\.competitorLogo\(/, "Competitor cards must render logo assets");
 
 const indexHtml = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 assert.match(indexHtml, /id="data-freshness"/, "Viewer data freshness indicator is missing");
@@ -183,9 +183,9 @@ assert.match(indexHtml, /id="recent-market-changes"/, "Recent market changes sec
 assert.match(indexHtml, /value="custom"/, "Campaign changes chart is missing its custom-period option");
 assert.match(indexHtml, /class="section-nav"/, "Main-page scroll navigation is missing");
 assert.match(indexHtml, /href="#management-summary"/, "Management Summary scroll link is missing");
-assert.match(indexHtml, /id="intelligence-field"/, "Intelligence OS competitor field is missing");
-assert.match(indexHtml, /id="site-experience"/, "Admin Site Experience control is missing");
-assert.match(indexSource, /set_site_layout/, "Persistent Site Experience publishing is missing");
+assert.match(indexHtml, /id="sc-fan"/, "Scope fan hero is missing");
+assert.match(indexHtml, /id="sc-competitors"/, "Scope competitors list is missing");
+assert.match(indexSource, /renderScope\(/, "Scope home renderer is missing");
 assert.match(common, /isAdmin\(\)\?merged:\[\]/, "Merged records must be removed from Viewer data");
 assert.match(common, /localStorage\.removeItem\("cm_home_layout_preview"\)/, "Publishing a layout must clear the private Admin preview");
 assert.match(common, /protectedCategories=new Set\(\["remittance","musaned","sadad","card","engagement"\]\)/, "Merge target choices must block incompatible campaign categories");
