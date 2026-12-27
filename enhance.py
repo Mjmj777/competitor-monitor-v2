@@ -2318,6 +2318,10 @@ def _social_text(item):
     return normalize_date_text(clean(f"{item.get('title','')} {item.get('snippet','')}",12000)).casefold()
 
 
+_DRAW_WORDS=re.compile(r"سحب|الفوز|فوز|فالك|فائز|اربح|فرصة\s+للفوز|\bwin\b|draw",re.I)
+_GENERIC_ACCOUNT_WORDS={"جديد","جاري","توفير","التوفير","الرواتب","راتب","مصرفي","بنكي","الدفع","العميل","شخصي","الأعمال","للأطفال"}
+
+
 def _social_signature(post):
     text=_social_text(post)
     hashtags={_norm_tag(h) for h in re.findall(r"#([\w؀-ۿ]{3,40})",text)}-_BRAND_TAGS_NORM
@@ -2337,7 +2341,12 @@ def _social_signature(post):
     topics={k for k,p in _TOPICS.items() if re.search(p,text,re.I)}
     mechanics=_semantic_campaign_tags(post)&_CONCRETE_MECHANIC_TAGS
     caption=re.sub(r"[^\w]+"," ",clean(post.get("title"),400).casefold(),flags=re.U).strip()[:80]
-    return {"hashtags":hashtags,"amounts":amounts,"prizes":prizes,"topics":topics,"mechanics":mechanics,"caption":caption}
+    # A named product that runs a draw ("حساب مكسب") keeps every weekly creative one campaign.
+    names=set()
+    if _DRAW_WORDS.search(text):
+        for m in re.finditer(r"حساب\s+([\u0600-\u06FF]{3,12})",text):
+            if m.group(1) not in _GENERIC_ACCOUNT_WORDS:names.add("account:"+m.group(1))
+    return {"hashtags":hashtags,"amounts":amounts,"prizes":prizes,"topics":topics,"mechanics":mechanics,"caption":caption,"names":names}
 
 
 _WINNER_STORY=re.compile(r"\b(?:he|she|they)(?:'d|\s+had)?\s+won\b|\bwon\s+(?:a|an|the)\b|\bour\s+(?:latest\s+)?winners?\b|congratulations?\s+to|"
@@ -2387,6 +2396,7 @@ def _same_promotion(a,b):
     ca0,cb0=set(a["post"].get("corridors") or []),set(b["post"].get("corridors") or [])
     if ca0 and cb0 and not (ca0&cb0):return False                      # India and Yemen offers are different promotions
     if sa["hashtags"]&sb["hashtags"]:return True
+    if sa["names"]&sb["names"]:return True                              # same named product with a draw (e.g. Maksab account)
     if sa["caption"] and len(sa["caption"])>=20 and sa["caption"]==sb["caption"]:return True
     shared_mech=sa["mechanics"]&sb["mechanics"]&_CAMPAIGN_MECHANICS
     shared_topic=sa["topics"]&sb["topics"]
@@ -2641,6 +2651,14 @@ def capture_social_campaigns(data,config):
         if not linked or any(_social_campaign_candidate(p) for p in linked):continue
         if any(_MERCHANT_SIGNAL.search(_social_text(p)) for p in linked):
             record.update({"content_type":"awareness","active":False,"current_status":"Superseded","review_required":False,"superseded_reason":"merchant_discount_not_campaign"});retired+=1
+    # Orphans: earlier social threads whose posts now belong to a merged thread.
+    linked_ids={p.get("campaign_id") for p in items if p.get("source_type")=="social" and p.get("campaign_id")}
+    merged=0
+    for record in items:
+        rid=str(record.get("id",""))
+        if rid.startswith("social-campaign:") and rid not in made and rid not in linked_ids and record.get("content_type")=="campaign" and not record.get("review_approved") and not record.get("manual_override"):
+            record.update({"content_type":"awareness","active":False,"current_status":"Superseded","review_required":False,"superseded_reason":"merged_into_longer_social_thread"});merged+=1
+    summary["orphan_social_campaigns_retired"]=merged
     summary["merchant_like_campaigns_retired"]=retired
     data["social_campaign_capture"]={**summary,"at":iso(current)}
     if summary["threads"]:
