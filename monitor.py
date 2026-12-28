@@ -155,7 +155,7 @@ def digest(*parts: Any, length: int = 20) -> str:
 
 
 def session() -> requests.Session:
-    retry = Retry(total=2, connect=2, read=2, backoff_factor=.6, status_forcelist=(429, 500, 502, 503, 504))
+    retry = Retry(total=2, connect=2, read=2, backoff_factor=.6, status_forcelist=(429, 500, 502, 503, 504), raise_on_status=False)
     adapter = HTTPAdapter(max_retries=retry)
     value = requests.Session()
     value.headers.update({"User-Agent": USER_AGENT, "Accept-Language": "ar,en;q=0.9"})
@@ -416,23 +416,72 @@ def card_container(anchor: Any, link: str, source: dict[str, Any], max_depth: in
     return best
 
 
+def _responsive_image_url(node: Any, base: str) -> str | None:
+    """Use lazy/responsive image attributes before a generic placeholder src."""
+    for attribute in ("data-src", "data-lazy-src", "data-original"):
+        url = canonical(base, node.get(attribute) or "")
+        if url:
+            return url
+    for attribute in ("data-srcset", "srcset"):
+        value = node.get(attribute) or ""
+        # Data URI srcsets contain commas; they are not usable evidence URLs.
+        if value.strip().startswith("data:"):
+            continue
+        for entry in reversed(value.split(",")):
+            candidate = entry.strip().split()
+            if candidate:
+                url = canonical(base, candidate[0])
+                if url:
+                    return url
+    return canonical(base, node.get("src") or "")
+
+
 def media_from_node(node: Any, base: str) -> dict[str, str] | None:
     if node is None:
         return None
-    video = node.find("video") or node.find("source")
+    video = node.find("video")
     if video:
-        url = canonical(base, video.get("src") or "")
+        child_source = video.find("source")
+        url = canonical(base, video.get("src") or (child_source.get("src") if child_source else "") or "")
         if url:
             poster = canonical(base, video.get("poster") or "") or ""
             return {"url": url, "type": "video", "thumbnail_url": poster}
-    image = node.find("img")
-    if image:
-        url = canonical(base, image.get("src") or image.get("data-src") or "")
+    for image in node.find_all("img"):
+        url = _responsive_image_url(image, base)
+        if not url:
+            picture = image.find_parent("picture")
+            if picture:
+                for source in picture.find_all("source"):
+                    url = _responsive_image_url(source, base)
+                    if url:
+                        break
         if url:
             return {"url": url, "type": "image", "thumbnail_url": url}
+    # A source element inside a picture is an image, not a video.
+    for picture in node.find_all("picture"):
+        for source in picture.find_all("source"):
+            url = _responsive_image_url(source, base)
+            if url:
+                return {"url": url, "type": "image", "thumbnail_url": url}
     return None
 
 
+def image_offer_title(node: Any) -> str:
+    """Use only meaningful accessibility text; never invent an offer from an image URL."""
+    if node is None:
+        return ""
+    for image in node.find_all("img"):
+        for attribute in ("alt", "aria-label"):
+            title = clean(image.get(attribute), 220)
+            key = normalized_title(title)
+            if not title or generic_title(title) or len(key.split()) < 2:
+                continue
+            if re.search(r"\b(?:logo|icon|placeholder|banner image|offer image|image|photo)\b|شعار|أيقونة|صورة العرض", title, re.I):
+                continue
+            if re.search(r"\.(?:png|jpe?g|webp|svg)$", title, re.I):
+                continue
+            return title
+    return ""
 
 
 _ARABIC_DIACRITICS = re.compile(r"[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed]")
@@ -686,13 +735,16 @@ def rendered_html(url: str, timeout_seconds: int) -> str:
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--no-sandbox"])
-        page = browser.new_page(user_agent=USER_AGENT, locale="ar-SA")
-        page.goto(url, wait_until="domcontentloaded", timeout=timeout_seconds * 1000)
-        try: page.wait_for_load_state("networkidle", timeout=min(timeout_seconds, 12) * 1000)
-        except Exception: pass
-        html = page.content()
-        browser.close()
-        return html
+        try:
+            page = browser.new_page(user_agent=USER_AGENT, locale="ar-SA")
+            response = page.goto(url, wait_until="domcontentloaded", timeout=timeout_seconds * 1000)
+            if response is not None and response.status >= 400:
+                raise RuntimeError(f"Browser navigation returned HTTP {response.status}")
+            try: page.wait_for_load_state("networkidle", timeout=min(timeout_seconds, 12) * 1000)
+            except Exception: pass
+            return page.content()
+        finally:
+            browser.close()
 
 
 
@@ -1204,6 +1256,12 @@ def extract_website_candidates(markup: str, competitor: dict[str, Any], source: 
                 if candidate and not generic_title(candidate):
                     title = candidate
                     break
+            if not title and direct_detail(link, source):
+                # Image-led cards can have no heading or text beyond a generic CTA.
+                # Restrict metadata to the card; Alinma's shared containers are unsafe.
+                title = image_offer_title(anchor)
+                if not title and parser_name != "alinma-pay":
+                    title = image_offer_title(parent)
             if not title:
                 title = title_from_detail_url(link)
             title = strip_validity_prefix(title)
@@ -1260,7 +1318,7 @@ def extract_website_candidates(markup: str, competitor: dict[str, Any], source: 
             "review_required": True, "review_reasons": [review_reason], "confidence": "medium",
             "mechanic_tags": mechanics, "theme_tags": themes,
             "detail_timeout_seconds": int(source.get("detail_timeout_seconds", source.get("request_timeout_seconds", config["settings"].get("request_timeout_seconds", 18)))),
-            "media": None if parser_name == "alinma-pay" else media_from_node(parent, source["url"]),
+            "media": None if parser_name == "alinma-pay" else (media_from_node(anchor, source["url"]) or media_from_node(parent, source["url"])),
         }
     return list(found.values()), skipped_general
 
@@ -1448,6 +1506,25 @@ def sitemap_discovery(http: requests.Session, competitor: dict[str, Any], source
     return rows, status
 
 
+def merge_capture_candidates(primary: list[dict[str, Any]], supplemental: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Union two observations by stable ID without losing a valid first-pass capture.
+
+    Keep the initial evidence on overlapping records; only fill missing optional
+    evidence from the second observation. A different render is not evidence of
+    removal from the official listing.
+    """
+    merged = {row["id"]: dict(row) for row in primary}
+    for row in supplemental:
+        if row["id"] not in merged:
+            merged[row["id"]] = dict(row)
+            continue
+        current = merged[row["id"]]
+        for field in ("media", "snippet", "start_date", "end_date", "date_evidence"):
+            if not current.get(field) and row.get(field):
+                current[field] = row[field]
+    return list(merged.values())
+
+
 def website_items(http: requests.Session, competitor: dict[str, Any], source: dict[str, Any], config: dict[str, Any], checked: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     key = f"website:{competitor['id']}:{source['id']}"
     status = {"source_key": key, "competitor_id": competitor["id"], "source_type": "website", "platform": "website", "url": source["url"], "checked_at": checked, "success": False, "item_count": 0, "error": None, "skipped_general_links": 0, "fetch_mode": "requests"}
@@ -1466,13 +1543,22 @@ def website_items(http: requests.Session, competitor: dict[str, Any], source: di
             return tiqmo_modal_items(competitor, source, config, checked)
     markup = ""
     request_error = None
+    access_status = None
     try:
         response = http.get(source["url"], timeout=timeout)
+        access_status = response.status_code
         response.raise_for_status()
         markup = response_text(response)
     except Exception as exc:
         request_error = clean(f"{type(exc).__name__}: {exc}", 500)
     markup_for_diagnostics = markup
+    # A site's explicit access refusal or rate limit is not a rendering failure.
+    # Do not switch collection methods to work around that response.
+    if access_status in (401, 403, 429):
+        status.update(error=f"Paused: HTTP {access_status}; last-known-good records kept.",
+                      paused_reason="http_rate_limited" if access_status == 429 else "http_access_denied",
+                      fetch_mode="skipped", http_status=access_status)
+        return [], status
 
     items: list[dict[str, Any]] = []
     skipped = 0
@@ -1495,16 +1581,29 @@ def website_items(http: requests.Session, competitor: dict[str, Any], source: di
                 browser_items, browser_skipped = single_page_candidate(rendered, competitor, source, key), 0
             else:
                 browser_items, browser_skipped = extract_website_candidates(rendered, competitor, source, config, key)
-            if browser_items or not items:
-                items, skipped = browser_items, browser_skipped
-            status["fetch_mode"] = "browser"
-            browser_success = True
-            request_error = None
+            first_count = len(items)
+            items = merge_capture_candidates(items, browser_items)
+            skipped = max(skipped, browser_skipped)
+            status["fetch_mode"] = "requests+browser" if first_count else "browser"
+            status["capture_counts"] = {"requests": first_count, "browser": len(browser_items), "unique": len(items)}
+            browser_success = bool(browser_items) or not first_count
+            if browser_success:
+                request_error = None
+            elif first_count:
+                status["partial_capture"] = True
+                request_error = "Browser returned no offers; first-pass records preserved."
         except Exception as exc:
             browser_error = clean(f"{type(exc).__name__}: {exc}", 500)
             request_error = f"requests={request_error}; browser={browser_error}" if request_error else browser_error
+            if items:
+                status["partial_capture"] = True
+                status["capture_counts"] = {"requests": len(items), "browser": 0, "unique": len(items)}
 
-    items = items[: int(config["settings"].get("max_items_per_source", 80))]
+    limit = int(config["settings"].get("max_items_per_source", 80))
+    if len(items) > limit:
+        status["capture_truncated"] = True
+        status["pre_limit_item_count"] = len(items)
+    items = items[:limit]
     status["skipped_general_links"] = skipped
     # For browser-fallback sources, a failed fallback after a zero/blocked normal fetch is a real
     # source-health failure. For simple sources, reachable HTML with zero offers is still healthy.
@@ -1823,6 +1922,7 @@ def reconcile_live(state: dict[str, Any], collected: list[dict[str, Any]], statu
     successful = {
         row["source_key"] for row in statuses
         if row.get("success") and int(row.get("item_count") or 0) > 0
+        and not row.get("partial_capture") and not row.get("capture_truncated")
     }
     seen: set[str] = set()
     stamp = iso(now)
