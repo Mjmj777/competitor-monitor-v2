@@ -1,12 +1,12 @@
 (() => {
   "use strict";
   const C = window.CM;
-  const state = { data: null, selected: new Set(), filters: { search: "", competitor: "", reason: "", source: "", suggested: "" }, saving: false };
+  const state = { data: null, selected: new Set(), filters: { search: "", competitor: "", reason: "", source: "", suggested: "" }, saving: false, sending: false, hidden: new Set() };
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   function reviewItems() {
-    return (state.data?.items || []).filter((item) => item.review_required === true);
+    return (state.data?.items || []).filter((item) => item.review_required === true && !state.hidden.has(item.id));
   }
 
   function potentialMerchant(item) {
@@ -81,6 +81,7 @@
           C.el("button", { class: "button button--secondary", onclick: () => quickAction(item, "confirm_merchant_offer") }, C.t("confirmMerchant")),
           C.el("button", { class: "button button--ghost", onclick: () => quickAction(item, "link_existing") }, C.t("linkExisting")),
           C.el("button", { class: "button button--ghost", onclick: () => quickAction(item, "mark_not_campaign") }, C.t("markNotCampaign")),
+          C.el("button", { class: "button button--ghost", onclick: () => quickAction(item, "mark_expired") }, C.t("markExpired")),
           C.el("button", { class: "button button--ghost", onclick: () => quickAction(item, "mark_awareness") }, C.t("markAwareness"))
         )
       )
@@ -165,18 +166,33 @@
     throw new Error("Review save timed out");
   }
 
+  function showBanner(text, kind) {
+    let node = document.getElementById("review-bg-status");
+    if (!node) { node = C.el("div", { id: "review-bg-status", class: "review-save-status" }); document.body.append(node); }
+    node.textContent = text; node.dataset.kind = kind || "";
+    return node;
+  }
+
   async function submitDecision(payload) {
-    if (state.saving) return; state.saving = true; closeModal();
-    document.querySelectorAll("button,input,select,textarea").forEach((node) => { if (!node.closest("header")) node.disabled = true; });
-    const status = C.el("div", { class: "review-save-status" }, C.t("reviewSaving")); document.body.append(status);
+    if (state.sending) return; state.sending = true; closeModal();
+    const ids = (payload.item_ids || []).slice();
+    showBanner(C.t("reviewSaving"), "pending");
+    let requestId;
     try {
       const response = await fetch("/__review", { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/json", "X-Requested-With": "competitor-monitor" }, body: JSON.stringify(payload) });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(response.status === 409 ? C.t("reviewBusy") : (result.message || `HTTP ${response.status}`));
-      status.textContent = C.t("reviewQueued"); await pollReview(result.request_id); status.textContent = C.t("reviewSaved"); await sleep(1200); location.reload();
+      requestId = result.request_id;
     } catch (error) {
-      alert(`${C.t("reviewSaveFailed")}: ${error.message || error}`); status.remove(); state.saving = false; document.querySelectorAll("button,input,select,textarea").forEach((node) => { node.disabled = false; });
+      state.sending = false; document.getElementById("review-bg-status")?.remove();
+      alert(`${C.t("reviewSaveFailed")}: ${error.message || error}`); return;
     }
+    // Accepted: hide the items right away and keep the page usable while GitHub applies and publishes the decision.
+    ids.forEach((id) => { state.hidden.add(id); state.selected.delete(id); });
+    state.sending = false; render(); updateBulk();
+    showBanner(C.t("reviewQueuedBg"), "pending");
+    pollReview(requestId).then(() => { showBanner(C.t("reviewAppliedBg"), "ok"); setTimeout(() => document.getElementById("review-bg-status")?.remove(), 6000); })
+      .catch((error) => { ids.forEach((id) => state.hidden.delete(id)); render(); document.getElementById("review-bg-status")?.remove(); alert(`${C.t("reviewSaveFailed")}: ${error.message || error}`); });
   }
 
   function bind() {
@@ -189,6 +205,7 @@
     $("review-group").onclick = () => openGroupDialog([...state.selected]); $("review-link").onclick = () => openLinkDialog([...state.selected]);
     $("review-confirm-merchants").onclick = () => confirmSeparateMerchants([...state.selected]);
     $("review-not-campaign").onclick = () => submitDecision({ action: "mark_not_campaign", item_ids: [...state.selected] });
+    $("review-expired").onclick = () => submitDecision({ action: "mark_expired", item_ids: [...state.selected] });
     $("review-awareness").onclick = () => submitDecision({ action: "mark_awareness", item_ids: [...state.selected] });
     $("review-clear-selection").onclick = () => { state.selected.clear(); render(); };
     $("review-full-scan").onclick = (event) => { if (window.confirm(C.t("fullReviewScanConfirm"))) C.triggerRefresh("all", event.currentTarget); };

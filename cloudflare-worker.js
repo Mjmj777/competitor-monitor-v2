@@ -563,6 +563,7 @@ const REVIEW_ACTIONS = new Set([
   "link_existing",
   "mark_not_campaign",
   "mark_awareness",
+  "mark_expired",
   "merge_campaigns",
   "undo_merge",
   "set_site_layout",

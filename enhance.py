@@ -302,7 +302,7 @@ _MOBILY_MERCHANT_PHRASES = (
 )
 
 # Admin decisions that fix a record's type and dates; automatic classifiers never undo them.
-ADMIN_FINAL_DECISIONS={"confirm_campaign","confirm_merchant_offer","confirm_merchant_offers_bulk","edit_item","capture_mobile_batch"}
+ADMIN_FINAL_DECISIONS={"confirm_campaign","confirm_merchant_offer","confirm_merchant_offers_bulk","edit_item","mark_expired","capture_mobile_batch"}
 
 def admin_final(item):
     return bool(item.get("review_approved") and item.get("review_decision") in ADMIN_FINAL_DECISIONS)

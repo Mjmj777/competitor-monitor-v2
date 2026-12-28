@@ -11,7 +11,7 @@ import base64
 import json
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -23,7 +23,7 @@ DATA_PATH = BASE / "data.json"
 OVERRIDES_PATH = BASE / "manual_overrides.json"
 ALLOWED_ACTIONS = {
     "confirm_campaign", "confirm_merchant_offer", "confirm_merchant_offers_bulk", "group_campaign",
-    "link_existing", "mark_not_campaign", "mark_awareness", "merge_campaigns", "undo_merge", "set_site_layout",
+    "link_existing", "mark_not_campaign", "mark_awareness", "mark_expired", "merge_campaigns", "undo_merge", "set_site_layout",
     "edit_item", "delete_item", "add_item", "capture_mobile", "capture_mobile_batch",
 }
 # Fields an Admin may set with "edit_item" (the dashboard's Edit dialog). Lifecycle
@@ -610,7 +610,24 @@ def apply(payload, reviewer, request_id):
             campaign_id = new_record["id"]
             overrides.setdefault("new_items", []).append(new_record)
 
-    if action in {"mark_not_campaign", "mark_awareness"}:
+    if action == "mark_expired":
+        today = reviewed_at[:10]
+        expired_on = (datetime.fromisoformat(reviewed_at).date() - timedelta(days=1)).isoformat()  # the end day itself still counts as active
+        for item in items:
+            patch = patch_for(item, action, None, reviewer, reviewed_at, request_id)
+            social = item.get("source_type") == "social"
+            patch["content_type"] = "social_post" if social else ("merchant_offer" if item.get("suggested_record_type") == "merchant_offer" or item.get("content_type") == "merchant_offer" else "campaign")
+            patch["review_approved"] = True
+            patch["manual_override"] = True
+            patch["active"] = False
+            patch["current_status"] = "Expired"
+            if not social:
+                end = item.get("end_date") or ""
+                if not end or str(end)[:10] > today:
+                    patch.update({"end_date": f"{expired_on}T00:00:00+00:00", "end_date_basis": "admin_marked_expired", "end_date_estimated": False, "end_date_evidence_type": "admin_decision"})
+            overrides.setdefault("items", {})[item["id"]] = {**overrides.get("items", {}).get(item["id"], {}), **patch}
+            item.update(patch)
+    elif action in {"mark_not_campaign", "mark_awareness"}:
         for item in items:
             patch = patch_for(item, action, None, reviewer, reviewed_at, request_id)
             patch["content_type"] = "awareness" if action == "mark_awareness" or item.get("source_type") != "social" else "social_post"
