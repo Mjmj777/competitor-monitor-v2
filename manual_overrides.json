@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-28T12:59:17.269725+00:00",
+  "updated_at": "2026-12-28T13:01:45.854974+00:00",
   "site_preferences": {
     "home_layout": "fan",
     "updated_at": "2026-12-22T07:45:37.747294+00:00",
@@ -4038,6 +4038,23 @@
       "review_required": false,
       "review_reasons": [],
       "review_approved": true
+    },
+    "detected:mobily-pay:a691781dddfa56fdbb52": {
+      "review_required": false,
+      "review_reasons": [],
+      "review_decision": "mark_expired",
+      "reviewed_by": "admin",
+      "reviewed_at": "2026-12-28T13:01:45.854974+00:00",
+      "review_request_id": "957e40a4-bae8-4556-b137-317d7a405911",
+      "content_type": "campaign",
+      "review_approved": true,
+      "manual_override": true,
+      "active": false,
+      "current_status": "Expired",
+      "end_date": "2026-12-27T00:00:00+00:00",
+      "end_date_basis": "admin_marked_expired",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "admin_decision"
     }
   },
   "new_items": [
@@ -4766,6 +4783,17 @@
       "action": "mark_not_campaign",
       "item_ids": [
         "detected:urpay:d5bb9e4e4cbdb4917a9d"
+      ],
+      "campaign_id": null,
+      "record_ids": []
+    },
+    {
+      "request_id": "957e40a4-bae8-4556-b137-317d7a405911",
+      "reviewed_at": "2026-12-28T13:01:45.854974+00:00",
+      "reviewed_by": "admin",
+      "action": "mark_expired",
+      "item_ids": [
+        "detected:mobily-pay:a691781dddfa56fdbb52"
       ],
       "campaign_id": null,
       "record_ids": []
