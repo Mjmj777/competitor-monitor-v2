@@ -64,12 +64,15 @@ jobs:
           node --check cloudflare-worker.js
           node tests/worker_assets_test.mjs
           node tests/worker_security_test.mjs
+          node tests/worker_review_test.mjs
           node tests/worker_relay_test.mjs
           python postflight_check.py
           python tests/classification_regression_test.py
           python tests/review_apply_test.py --self-check
           python tests/dedup_safety_test.py
           python tests/parser_card_scope_test.py
+          node --check assets/mobile-capture.js
+          python tests/mobile_capture_test.py
           python tests/social_intake_test.py
           python tests/sitemap_robots_test.py
           python tests/relay_test.py
