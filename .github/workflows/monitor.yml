@@ -107,6 +107,7 @@ jobs:
           node --check assets/mobile-capture.js
           python tests/mobile_capture_test.py
           python tests/mobile_batch_test.py
+          python tests/mobile_listing_dates_test.py
           node --check assets/mobile-scanner.js
           node tests/mobile_scanner_test.mjs
           node --check assets/mobile-legacy-redirect.js
