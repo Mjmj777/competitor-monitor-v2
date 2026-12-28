@@ -530992,7 +530992,7 @@
     }
   },
   "ai_cache": {},
-  "updated_at": "2026-12-28T11:02:24.978399+00:00",
+  "updated_at": "2026-12-28T11:05:26.026951+00:00",
   "ai_classification_cache": {
     "post:alinma-pay:facebook:342fb820cfeedf68ae83": {
       "content_key": "b7909a066e1ce27745e0337d",
@@ -550357,27 +550357,6 @@
     }
   },
   "summary_snapshot": {
-    "detected:d360-bank:9501c424820a7c52167e": {
-      "competitor_id": "d360-bank",
-      "title": "SAR 1,000 daily on international transfers though MoneyGram",
-      "campaign_category": "remittance",
-      "mechanic": null,
-      "eligibility": null,
-      "terms_note": null,
-      "start_date": "2026-10-20T00:00:00+00:00",
-      "end_date": "2026-12-31T00:00:00+00:00",
-      "offer_values": [
-        "SAR 1,000",
-        "SAR 2,000"
-      ],
-      "corridors": [],
-      "current_status": "Expiring ≤7 Days",
-      "active": true,
-      "market_launch_date": "2026-10-20T00:00:00+00:00",
-      "market_date_basis": "official_start_date",
-      "market_last_changed": null,
-      "market_expiry_date": null
-    },
     "detected:d360-bank:0ffab128ea136ebab641": {
       "competitor_id": "d360-bank",
       "title": "SAR 445,000 in cash prizes on international transfers",
@@ -550404,6 +550383,27 @@
       "active": true,
       "market_launch_date": "2026-11-18T00:00:00+00:00",
       "market_date_basis": "first_official_campaign_post",
+      "market_last_changed": null,
+      "market_expiry_date": null
+    },
+    "detected:d360-bank:9501c424820a7c52167e": {
+      "competitor_id": "d360-bank",
+      "title": "SAR 1,000 daily on international transfers though MoneyGram",
+      "campaign_category": "remittance",
+      "mechanic": null,
+      "eligibility": null,
+      "terms_note": null,
+      "start_date": "2026-10-20T00:00:00+00:00",
+      "end_date": "2026-12-31T00:00:00+00:00",
+      "offer_values": [
+        "SAR 1,000",
+        "SAR 2,000"
+      ],
+      "corridors": [],
+      "current_status": "Expiring ≤7 Days",
+      "active": true,
+      "market_launch_date": "2026-10-20T00:00:00+00:00",
+      "market_date_basis": "official_start_date",
       "market_last_changed": null,
       "market_expiry_date": null
     },
@@ -550453,7 +550453,7 @@
       "mechanic": null,
       "eligibility": null,
       "terms_note": null,
-      "start_date": "2025-02-01T00:00:00+00:00",
+      "start_date": "2026-09-30T00:00:00+00:00",
       "end_date": "2027-01-03T00:00:00+00:00",
       "offer_values": [
         "SAR 100,000,",
@@ -550463,7 +550463,7 @@
       "corridors": [],
       "current_status": "Expiring ≤7 Days",
       "active": true,
-      "market_launch_date": "2025-02-01T00:00:00+00:00",
+      "market_launch_date": "2026-09-30T00:00:00+00:00",
       "market_date_basis": "official_start_date",
       "market_last_changed": null,
       "market_expiry_date": null
@@ -550557,6 +550557,24 @@
     "social-campaign:tiqmo:32b455934452ff33": {
       "competitor_id": "tiqmo",
       "title": "Zero fees on all transfers to India!",
+      "campaign_category": "remittance",
+      "mechanic": null,
+      "eligibility": null,
+      "terms_note": null,
+      "start_date": "2026-12-07T00:00:00+00:00",
+      "end_date": null,
+      "offer_values": [],
+      "corridors": null,
+      "current_status": "End Date Not Stated",
+      "active": true,
+      "market_launch_date": "2026-12-07T00:00:00+00:00",
+      "market_date_basis": "first_official_campaign_post",
+      "market_last_changed": null,
+      "market_expiry_date": null
+    },
+    "social-campaign:tiqmo:ebc583da2497a6df": {
+      "competitor_id": "tiqmo",
+      "title": "Zero fees on international transfers!",
       "campaign_category": "remittance",
       "mechanic": null,
       "eligibility": null,
@@ -551382,6 +551400,26 @@
       "market_last_changed": null,
       "market_expiry_date": "2026-11-30T00:00:00+00:00"
     },
+    "social-campaign:mobily-pay:f07882c15de073bd": {
+      "competitor_id": "mobily-pay",
+      "title": "سجنيتشر تعطيك أكثر تسوّق أونلاين بدون رسوم وبكاش باك يصل إلى 2% أصدرها بثواني",
+      "campaign_category": "engagement",
+      "mechanic": null,
+      "eligibility": null,
+      "terms_note": null,
+      "start_date": "2026-10-26T00:00:00+00:00",
+      "end_date": null,
+      "offer_values": [
+        "pct:2"
+      ],
+      "corridors": null,
+      "current_status": "Expired",
+      "active": false,
+      "market_launch_date": "2026-10-26T00:00:00+00:00",
+      "market_date_basis": "first_official_campaign_post",
+      "market_last_changed": null,
+      "market_expiry_date": null
+    },
     "social-campaign:mobily-pay:90d5a293f27ad11c": {
       "competitor_id": "mobily-pay",
       "title": "من خبر الفوز إلى استلام البيت!",
@@ -551460,7 +551498,7 @@
     },
     "social-campaign:urpay:b43cf6619f826f8b": {
       "competitor_id": "urpay",
-      "title": "مقاضي البيت لها حساب ومع #الأسبوع_الأزرق حتى الحساب له مكسب استرداد نقدي 20% على مشترياتك من تطبيق الدانوب عند استخ...",
+      "title": "كمّل إطلالتك بنظارة جديدة من Eyewa بخصم 20% عند استخدام بطاقات urpay #الاسبوع_الازرق",
       "campaign_category": "card",
       "mechanic": null,
       "eligibility": null,
@@ -551496,6 +551534,46 @@
       "current_status": "Expired",
       "active": false,
       "market_launch_date": "2026-10-13T00:00:00+00:00",
+      "market_date_basis": "first_official_campaign_post",
+      "market_last_changed": null,
+      "market_expiry_date": null
+    },
+    "social-campaign:tiqmo:3c377ae311674e57": {
+      "competitor_id": "tiqmo",
+      "title": "100 Daily Winners!",
+      "campaign_category": "engagement",
+      "mechanic": null,
+      "eligibility": null,
+      "terms_note": null,
+      "start_date": "2026-10-17T00:00:00+00:00",
+      "end_date": null,
+      "offer_values": [
+        "num:100"
+      ],
+      "corridors": null,
+      "current_status": "Expired",
+      "active": false,
+      "market_launch_date": "2026-10-17T00:00:00+00:00",
+      "market_date_basis": "first_official_campaign_post",
+      "market_last_changed": null,
+      "market_expiry_date": null
+    },
+    "social-campaign:mobily-pay:33a184ad28deca3c": {
+      "competitor_id": "mobily-pay",
+      "title": "وفّر أكثر مع شي إن 2% كاش باك وبدون رسوم استخدم الكود",
+      "campaign_category": "card",
+      "mechanic": null,
+      "eligibility": null,
+      "terms_note": null,
+      "start_date": "2026-09-27T00:00:00+00:00",
+      "end_date": null,
+      "offer_values": [
+        "pct:2"
+      ],
+      "corridors": null,
+      "current_status": "Expired",
+      "active": false,
+      "market_launch_date": "2026-09-27T00:00:00+00:00",
       "market_date_basis": "first_official_campaign_post",
       "market_last_changed": null,
       "market_expiry_date": null
@@ -551581,6 +551659,24 @@
       "market_last_changed": null,
       "market_expiry_date": null
     },
+    "social-campaign:mobily-pay:f194f404482b296d": {
+      "competitor_id": "mobily-pay",
+      "title": "الآيفون صار لهم، والجاي يمكن لك أعد إصدار بطاقتك وادخل السحب",
+      "campaign_category": "engagement",
+      "mechanic": null,
+      "eligibility": null,
+      "terms_note": null,
+      "start_date": "2026-08-30T00:00:00+00:00",
+      "end_date": null,
+      "offer_values": [],
+      "corridors": null,
+      "current_status": "Expired",
+      "active": false,
+      "market_launch_date": "2026-08-30T00:00:00+00:00",
+      "market_date_basis": "first_official_campaign_post",
+      "market_last_changed": null,
+      "market_expiry_date": null
+    },
     "social-campaign:urpay:a68910712decebde": {
       "competitor_id": "urpay",
       "title": "التحويل الدولي من تطبيق urpay يدخلك فرصة للفوز بجوائز قيّمة",
@@ -551617,6 +551713,26 @@
       "market_last_changed": null,
       "market_expiry_date": null
     },
+    "social-campaign:stc-bank:31e99128d1eb7e62": {
+      "competitor_id": "stc-bank",
+      "title": "وزعنا جوائز في حساب مكسب أكثر من 60,000 ريال تتوقع تكون الفايز الساعة الجاية؟",
+      "campaign_category": "other",
+      "mechanic": null,
+      "eligibility": null,
+      "terms_note": null,
+      "start_date": "2026-09-10T00:00:00+00:00",
+      "end_date": null,
+      "offer_values": [
+        "num:60000"
+      ],
+      "corridors": null,
+      "current_status": "Expired",
+      "active": false,
+      "market_launch_date": "2026-09-10T00:00:00+00:00",
+      "market_date_basis": "first_official_campaign_post",
+      "market_last_changed": null,
+      "market_expiry_date": null
+    },
     "social-campaign:tiqmo:2593a71b0a56ae6b": {
       "competitor_id": "tiqmo",
       "title": "Click.",
@@ -551637,44 +551753,6 @@
       "market_last_changed": null,
       "market_expiry_date": null
     },
-    "social-campaign:stc-bank:2565e25038e66ac1": {
-      "competitor_id": "stc-bank",
-      "title": "بطاقاتك بدون رسوووم سافر مع بطاقات الدفع Visa من STC Bank وادفع عبر نقاط البيع واسحب دولي بـ 0% رسوم",
-      "campaign_category": "engagement",
-      "mechanic": null,
-      "eligibility": null,
-      "terms_note": null,
-      "start_date": "2026-09-02T00:00:00+00:00",
-      "end_date": null,
-      "offer_values": [
-        "pct:0"
-      ],
-      "corridors": null,
-      "current_status": "Expired",
-      "active": false,
-      "market_launch_date": "2026-09-02T00:00:00+00:00",
-      "market_date_basis": "first_official_campaign_post",
-      "market_last_changed": null,
-      "market_expiry_date": null
-    },
-    "social-campaign:mobily-pay:f194f404482b296d": {
-      "competitor_id": "mobily-pay",
-      "title": "الآيفون صار لهم، والجاي يمكن لك أعد إصدار بطاقتك وادخل السحب",
-      "campaign_category": "engagement",
-      "mechanic": null,
-      "eligibility": null,
-      "terms_note": null,
-      "start_date": "2026-08-30T00:00:00+00:00",
-      "end_date": null,
-      "offer_values": [],
-      "corridors": null,
-      "current_status": "Expired",
-      "active": false,
-      "market_launch_date": "2026-08-30T00:00:00+00:00",
-      "market_date_basis": "first_official_campaign_post",
-      "market_last_changed": null,
-      "market_expiry_date": null
-    },
     "social-campaign:mobily-pay:d4c500f77768d498": {
       "competitor_id": "mobily-pay",
       "title": "​بطاقتك معك وين ما رحت تعطيك حتى 2% كاش باك و #الرسوم_علينا​",
@@ -551691,6 +551769,26 @@
       "current_status": "Expired",
       "active": false,
       "market_launch_date": "2026-08-31T00:00:00+00:00",
+      "market_date_basis": "first_official_campaign_post",
+      "market_last_changed": null,
+      "market_expiry_date": null
+    },
+    "social-campaign:stc-bank:2565e25038e66ac1": {
+      "competitor_id": "stc-bank",
+      "title": "بطاقاتك بدون رسوووم سافر مع بطاقات الدفع Visa من STC Bank وادفع عبر نقاط البيع واسحب دولي بـ 0% رسوم",
+      "campaign_category": "engagement",
+      "mechanic": null,
+      "eligibility": null,
+      "terms_note": null,
+      "start_date": "2026-09-02T00:00:00+00:00",
+      "end_date": null,
+      "offer_values": [
+        "pct:0"
+      ],
+      "corridors": null,
+      "current_status": "Expired",
+      "active": false,
+      "market_launch_date": "2026-09-02T00:00:00+00:00",
       "market_date_basis": "first_official_campaign_post",
       "market_last_changed": null,
       "market_expiry_date": null
@@ -551875,25 +551973,7 @@
       "market_last_changed": null,
       "market_expiry_date": "2026-08-05T00:00:00+00:00"
     },
-    "social-campaign:tiqmo:ebc583da2497a6df": {
-      "competitor_id": "tiqmo",
-      "title": "Zero fees on international transfers!",
-      "campaign_category": "remittance",
-      "mechanic": null,
-      "eligibility": null,
-      "terms_note": null,
-      "start_date": "2026-12-07T00:00:00+00:00",
-      "end_date": null,
-      "offer_values": [],
-      "corridors": null,
-      "current_status": "End Date Not Stated",
-      "active": true,
-      "market_launch_date": "2026-12-07T00:00:00+00:00",
-      "market_date_basis": "first_official_campaign_post",
-      "market_last_changed": null,
-      "market_expiry_date": null
-    },
-    "social-campaign:stc-bank:62e8644a17676c68": {
+    "social-campaign:stc-bank:3e478672e796ef46": {
       "competitor_id": "stc-bank",
       "title": "تلميحة: لغز #ربوعيّة نص جوابه هنا والنص الثاني تلقاه في التطبيق",
       "campaign_category": "remittance",
@@ -551909,86 +551989,6 @@
       "current_status": "End Date Not Stated",
       "active": true,
       "market_launch_date": "2026-12-22T00:00:00+00:00",
-      "market_date_basis": "first_official_campaign_post",
-      "market_last_changed": null,
-      "market_expiry_date": null
-    },
-    "social-campaign:tiqmo:3c377ae311674e57": {
-      "competitor_id": "tiqmo",
-      "title": "100 Daily Winners!",
-      "campaign_category": "engagement",
-      "mechanic": null,
-      "eligibility": null,
-      "terms_note": null,
-      "start_date": "2026-10-17T00:00:00+00:00",
-      "end_date": null,
-      "offer_values": [
-        "num:100"
-      ],
-      "corridors": null,
-      "current_status": "Expired",
-      "active": false,
-      "market_launch_date": "2026-10-17T00:00:00+00:00",
-      "market_date_basis": "first_official_campaign_post",
-      "market_last_changed": null,
-      "market_expiry_date": null
-    },
-    "social-campaign:mobily-pay:f07882c15de073bd": {
-      "competitor_id": "mobily-pay",
-      "title": "سجنيتشر تعطيك أكثر تسوّق أونلاين بدون رسوم وبكاش باك يصل إلى 2% أصدرها بثواني",
-      "campaign_category": "engagement",
-      "mechanic": null,
-      "eligibility": null,
-      "terms_note": null,
-      "start_date": "2026-10-26T00:00:00+00:00",
-      "end_date": null,
-      "offer_values": [
-        "pct:2"
-      ],
-      "corridors": null,
-      "current_status": "Expired",
-      "active": false,
-      "market_launch_date": "2026-10-26T00:00:00+00:00",
-      "market_date_basis": "first_official_campaign_post",
-      "market_last_changed": null,
-      "market_expiry_date": null
-    },
-    "social-campaign:mobily-pay:33a184ad28deca3c": {
-      "competitor_id": "mobily-pay",
-      "title": "وفّر أكثر مع شي إن 2% كاش باك وبدون رسوم استخدم الكود",
-      "campaign_category": "card",
-      "mechanic": null,
-      "eligibility": null,
-      "terms_note": null,
-      "start_date": "2026-09-27T00:00:00+00:00",
-      "end_date": null,
-      "offer_values": [
-        "pct:2"
-      ],
-      "corridors": null,
-      "current_status": "Expired",
-      "active": false,
-      "market_launch_date": "2026-09-27T00:00:00+00:00",
-      "market_date_basis": "first_official_campaign_post",
-      "market_last_changed": null,
-      "market_expiry_date": null
-    },
-    "social-campaign:stc-bank:31e99128d1eb7e62": {
-      "competitor_id": "stc-bank",
-      "title": "وزعنا جوائز في حساب مكسب أكثر من 60,000 ريال تتوقع تكون الفايز الساعة الجاية؟",
-      "campaign_category": "other",
-      "mechanic": null,
-      "eligibility": null,
-      "terms_note": null,
-      "start_date": "2026-09-10T00:00:00+00:00",
-      "end_date": null,
-      "offer_values": [
-        "num:60000"
-      ],
-      "corridors": null,
-      "current_status": "Expired",
-      "active": false,
-      "market_launch_date": "2026-09-10T00:00:00+00:00",
       "market_date_basis": "first_official_campaign_post",
       "market_last_changed": null,
       "market_expiry_date": null
@@ -552011,87 +552011,57 @@
     "portfolio_insight": "Remittance (14) and Card (8) account for 71% of the verified active campaign portfolio.",
     "market_window_days": 7,
     "generated_by": "management-rules-v2",
-    "generated_at": "2026-12-28T11:02:24.978382+00:00"
+    "generated_at": "2026-12-28T11:05:26.026931+00:00"
   },
   "authoritative_delta": {
     "added": [
-      "social-campaign:tiqmo:ebc583da2497a6df",
-      "social-campaign:stc-bank:62e8644a17676c68",
-      "social-campaign:tiqmo:3c377ae311674e57",
-      "social-campaign:mobily-pay:f07882c15de073bd",
-      "social-campaign:mobily-pay:33a184ad28deca3c",
-      "social-campaign:stc-bank:31e99128d1eb7e62"
+      "social-campaign:stc-bank:3e478672e796ef46"
     ],
     "removed": [
-      "detected:mobily-pay:f2953c8559c1e8fb8c5f",
-      "social-campaign:mobily-pay:746b4b9dc15bcf62",
-      "social-campaign:tiqmo:77e69f0fb01b3a79",
-      "social-campaign:tiqmo:54e4bca6da5ded43",
-      "social-campaign:urpay:ef956796e2f5daee",
-      "social-campaign:urpay:974cbf574f0a70df",
-      "social-campaign:stc-bank:af8b5aef6cc7e03e"
+      "social-campaign:stc-bank:62e8644a17676c68"
     ],
     "changed": [
       {
-        "id": "detected:d360-bank:0ffab128ea136ebab641",
+        "id": "social-campaign:urpay:b43cf6619f826f8b",
         "fields": [
-          "start_date",
-          "market_launch_date"
+          "title"
         ],
         "before": {
-          "competitor_id": "d360-bank",
-          "title": "SAR 445,000 in cash prizes on international transfers",
-          "campaign_category": "remittance",
+          "competitor_id": "urpay",
+          "title": "مقاضي البيت لها حساب ومع #الأسبوع_الأزرق حتى الحساب له مكسب استرداد نقدي 20% على مشترياتك من تطبيق الدانوب عند استخ...",
+          "campaign_category": "card",
           "mechanic": null,
           "eligibility": null,
           "terms_note": null,
-          "start_date": "2026-12-06T00:00:00+00:00",
-          "end_date": "2027-01-31T00:00:00+00:00",
+          "start_date": "2026-10-26T00:00:00+00:00",
+          "end_date": null,
           "offer_values": [
-            "SAR 1,000",
-            "SAR 1,500",
-            "SAR 10,000",
-            "SAR 100,000",
-            "SAR 15,000",
-            "SAR 2,000",
-            "SAR 3,000",
-            "SAR 445,000",
-            "SAR 5,000",
-            "SAR 7,500"
+            "pct:20"
           ],
-          "corridors": [],
-          "current_status": "Active",
-          "active": true,
-          "market_launch_date": "2026-12-06T00:00:00+00:00",
+          "corridors": null,
+          "current_status": "Expired",
+          "active": false,
+          "market_launch_date": "2026-10-26T00:00:00+00:00",
           "market_date_basis": "first_official_campaign_post",
           "market_last_changed": null,
           "market_expiry_date": null
         },
         "after": {
-          "competitor_id": "d360-bank",
-          "title": "SAR 445,000 in cash prizes on international transfers",
-          "campaign_category": "remittance",
+          "competitor_id": "urpay",
+          "title": "كمّل إطلالتك بنظارة جديدة من Eyewa بخصم 20% عند استخدام بطاقات urpay #الاسبوع_الازرق",
+          "campaign_category": "card",
           "mechanic": null,
           "eligibility": null,
           "terms_note": null,
-          "start_date": "2026-11-18T00:00:00+00:00",
-          "end_date": "2027-01-31T00:00:00+00:00",
+          "start_date": "2026-10-26T00:00:00+00:00",
+          "end_date": null,
           "offer_values": [
-            "SAR 1,000",
-            "SAR 1,500",
-            "SAR 10,000",
-            "SAR 100,000",
-            "SAR 15,000",
-            "SAR 2,000",
-            "SAR 3,000",
-            "SAR 445,000",
-            "SAR 5,000",
-            "SAR 7,500"
+            "pct:20"
           ],
-          "corridors": [],
-          "current_status": "Active",
-          "active": true,
-          "market_launch_date": "2026-11-18T00:00:00+00:00",
+          "corridors": null,
+          "current_status": "Expired",
+          "active": false,
+          "market_launch_date": "2026-10-26T00:00:00+00:00",
           "market_date_basis": "first_official_campaign_post",
           "market_last_changed": null,
           "market_expiry_date": null
@@ -552104,28 +552074,6 @@
           "market_launch_date"
         ],
         "before": {
-          "competitor_id": "mobily-pay",
-          "title": "Transfer Internationally and Win Grand Prizes",
-          "campaign_category": "remittance",
-          "mechanic": null,
-          "eligibility": null,
-          "terms_note": null,
-          "start_date": "2026-09-30T00:00:00+00:00",
-          "end_date": "2027-01-03T00:00:00+00:00",
-          "offer_values": [
-            "SAR 100,000,",
-            "SAR 70,000",
-            "Up to SAR 70,000"
-          ],
-          "corridors": [],
-          "current_status": "Expiring ≤7 Days",
-          "active": true,
-          "market_launch_date": "2026-09-30T00:00:00+00:00",
-          "market_date_basis": "official_start_date",
-          "market_last_changed": null,
-          "market_expiry_date": null
-        },
-        "after": {
           "competitor_id": "mobily-pay",
           "title": "Transfer Internationally and Win Grand Prizes",
           "campaign_category": "remittance",
@@ -552146,275 +552094,26 @@
           "market_date_basis": "official_start_date",
           "market_last_changed": null,
           "market_expiry_date": null
-        }
-      },
-      {
-        "id": "detected:alinma-pay:f9229c4ed20267e9a2cc",
-        "fields": [
-          "end_date",
-          "current_status"
-        ],
-        "before": {
-          "competitor_id": "alinma-pay",
-          "title": "مسابقة الحوالات الدولية - اربح 1,500 ريال",
-          "campaign_category": "remittance",
-          "mechanic": null,
-          "eligibility": null,
-          "terms_note": null,
-          "start_date": "2026-12-11T00:16:47.990873+00:00",
-          "end_date": null,
-          "offer_values": [],
-          "corridors": [],
-          "current_status": "End Date Not Stated",
-          "active": true,
-          "market_launch_date": null,
-          "market_date_basis": null,
-          "market_last_changed": null,
-          "market_expiry_date": null
         },
         "after": {
-          "competitor_id": "alinma-pay",
-          "title": "مسابقة الحوالات الدولية - اربح 1,500 ريال",
+          "competitor_id": "mobily-pay",
+          "title": "Transfer Internationally and Win Grand Prizes",
           "campaign_category": "remittance",
           "mechanic": null,
           "eligibility": null,
           "terms_note": null,
-          "start_date": "2026-12-11T00:16:47.990873+00:00",
-          "end_date": "2026-12-31T00:00:00+00:00",
-          "offer_values": [],
+          "start_date": "2026-09-30T00:00:00+00:00",
+          "end_date": "2027-01-03T00:00:00+00:00",
+          "offer_values": [
+            "SAR 100,000,",
+            "SAR 70,000",
+            "Up to SAR 70,000"
+          ],
           "corridors": [],
           "current_status": "Expiring ≤7 Days",
           "active": true,
-          "market_launch_date": null,
-          "market_date_basis": null,
-          "market_last_changed": null,
-          "market_expiry_date": null
-        }
-      },
-      {
-        "id": "social-campaign:tiqmo:5d08e2aa830d6a9f",
-        "fields": [
-          "offer_values"
-        ],
-        "before": {
-          "competitor_id": "tiqmo",
-          "title": "Cashback Up to SAR 100,000!",
-          "campaign_category": "remittance",
-          "mechanic": null,
-          "eligibility": null,
-          "terms_note": null,
-          "start_date": "2026-09-16T00:00:00+00:00",
-          "end_date": null,
-          "offer_values": [
-            "num:100000",
-            "num:1500"
-          ],
-          "corridors": null,
-          "current_status": "Expired",
-          "active": false,
-          "market_launch_date": "2026-09-16T00:00:00+00:00",
-          "market_date_basis": "first_official_campaign_post",
-          "market_last_changed": null,
-          "market_expiry_date": null
-        },
-        "after": {
-          "competitor_id": "tiqmo",
-          "title": "Cashback Up to SAR 100,000!",
-          "campaign_category": "remittance",
-          "mechanic": null,
-          "eligibility": null,
-          "terms_note": null,
-          "start_date": "2026-09-16T00:00:00+00:00",
-          "end_date": null,
-          "offer_values": [
-            "num:100000",
-            "num:1500",
-            "pct:10"
-          ],
-          "corridors": null,
-          "current_status": "Expired",
-          "active": false,
-          "market_launch_date": "2026-09-16T00:00:00+00:00",
-          "market_date_basis": "first_official_campaign_post",
-          "market_last_changed": null,
-          "market_expiry_date": null
-        }
-      },
-      {
-        "id": "social-campaign:stc-bank:fcc03f88afffb8fd",
-        "fields": [
-          "title"
-        ],
-        "before": {
-          "competitor_id": "stc-bank",
-          "title": "Every week, a car is waiting for its winner — and it could be you!",
-          "campaign_category": "remittance",
-          "mechanic": null,
-          "eligibility": null,
-          "terms_note": null,
-          "start_date": "2026-08-31T00:00:00+00:00",
-          "end_date": "2026-10-19T00:00:00+00:00",
-          "offer_values": [
-            "num:1000",
-            "num:10000000"
-          ],
-          "corridors": null,
-          "current_status": "Expired",
-          "active": false,
-          "market_launch_date": "2026-08-31T00:00:00+00:00",
-          "market_date_basis": "first_official_campaign_post",
-          "market_last_changed": null,
-          "market_expiry_date": "2026-10-19T00:00:00+00:00"
-        },
-        "after": {
-          "competitor_id": "stc-bank",
-          "title": "Congratulations to the second car winner of our campaign!",
-          "campaign_category": "remittance",
-          "mechanic": null,
-          "eligibility": null,
-          "terms_note": null,
-          "start_date": "2026-08-31T00:00:00+00:00",
-          "end_date": "2026-10-19T00:00:00+00:00",
-          "offer_values": [
-            "num:1000",
-            "num:10000000"
-          ],
-          "corridors": null,
-          "current_status": "Expired",
-          "active": false,
-          "market_launch_date": "2026-08-31T00:00:00+00:00",
-          "market_date_basis": "first_official_campaign_post",
-          "market_last_changed": null,
-          "market_expiry_date": "2026-10-19T00:00:00+00:00"
-        }
-      },
-      {
-        "id": "detected:tiqmo:89908f62d5f010cd07ea",
-        "fields": [
-          "start_date",
-          "market_launch_date",
-          "market_date_basis"
-        ],
-        "before": {
-          "competitor_id": "tiqmo",
-          "title": "Play and Earn",
-          "campaign_category": "engagement",
-          "mechanic": null,
-          "eligibility": null,
-          "terms_note": null,
-          "start_date": "2026-08-26T04:50:28.536146+00:00",
-          "end_date": null,
-          "offer_values": null,
-          "corridors": null,
-          "current_status": "End Date Not Stated",
-          "active": true,
-          "market_launch_date": null,
-          "market_date_basis": null,
-          "market_last_changed": null,
-          "market_expiry_date": null
-        },
-        "after": {
-          "competitor_id": "tiqmo",
-          "title": "Play and Earn",
-          "campaign_category": "engagement",
-          "mechanic": null,
-          "eligibility": null,
-          "terms_note": null,
-          "start_date": "2026-11-18T00:00:00+00:00",
-          "end_date": null,
-          "offer_values": null,
-          "corridors": null,
-          "current_status": "End Date Not Stated",
-          "active": true,
-          "market_launch_date": "2026-11-18T00:00:00+00:00",
-          "market_date_basis": "first_official_campaign_post",
-          "market_last_changed": null,
-          "market_expiry_date": null
-        }
-      },
-      {
-        "id": "campaign:urpay:9",
-        "fields": [
-          "start_date",
-          "market_launch_date"
-        ],
-        "before": {
-          "competitor_id": "urpay",
-          "title": "International Transfer Scratch & Win – Up to SAR 10,000",
-          "campaign_category": "remittance",
-          "mechanic": "Scratch-and-win cash prizes up to SAR 10,000",
-          "eligibility": "urpay customers making eligible international transfers; provider terms apply",
-          "terms_note": "A direct official Facebook post promotes scratch-and-win rewards up to SAR 10,000. The post does not state a campaign end date.",
-          "start_date": "2026-10-28T19:21:33+00:00",
-          "end_date": null,
-          "offer_values": null,
-          "corridors": null,
-          "current_status": "End Date Not Stated",
-          "active": true,
-          "market_launch_date": "2026-10-28T19:21:33+00:00",
-          "market_date_basis": "first_official_campaign_post",
-          "market_last_changed": null,
-          "market_expiry_date": null
-        },
-        "after": {
-          "competitor_id": "urpay",
-          "title": "International Transfer Scratch & Win – Up to SAR 10,000",
-          "campaign_category": "remittance",
-          "mechanic": "Scratch-and-win cash prizes up to SAR 10,000",
-          "eligibility": "urpay customers making eligible international transfers; provider terms apply",
-          "terms_note": "A direct official Facebook post promotes scratch-and-win rewards up to SAR 10,000. The post does not state a campaign end date.",
-          "start_date": "2026-10-22T00:00:00+00:00",
-          "end_date": null,
-          "offer_values": null,
-          "corridors": null,
-          "current_status": "End Date Not Stated",
-          "active": true,
-          "market_launch_date": "2026-10-22T00:00:00+00:00",
-          "market_date_basis": "first_official_campaign_post",
-          "market_last_changed": null,
-          "market_expiry_date": null
-        }
-      },
-      {
-        "id": "detected:alinma-pay:4388e8323ca781e0c1eb",
-        "fields": [
-          "terms_note",
-          "end_date",
-          "current_status"
-        ],
-        "before": {
-          "competitor_id": "alinma-pay",
-          "title": "كاش باك 100% على رواتب عمالتك المنزلية",
-          "campaign_category": "musaned",
-          "mechanic": "Three winners receive 100% cashback up to SAR 1,000",
-          "eligibility": "alinma pay customers transferring domestic-worker salaries through Musaned",
-          "terms_note": "Official Instagram and X posts announce three winners, each receiving 100% cashback up to SAR 1,000. The campaign end date is not stated.",
-          "start_date": "2026-07-17T12:01:00+00:00",
-          "end_date": null,
-          "offer_values": [],
-          "corridors": [],
-          "current_status": "End Date Not Stated",
-          "active": true,
-          "market_launch_date": "2026-07-17T12:01:00+00:00",
-          "market_date_basis": "first_official_campaign_post",
-          "market_last_changed": null,
-          "market_expiry_date": null
-        },
-        "after": {
-          "competitor_id": "alinma-pay",
-          "title": "كاش باك 100% على رواتب عمالتك المنزلية",
-          "campaign_category": "musaned",
-          "mechanic": "Three winners receive 100% cashback up to SAR 1,000",
-          "eligibility": "alinma pay customers transferring domestic-worker salaries through Musaned",
-          "terms_note": "",
-          "start_date": "2026-07-17T12:01:00+00:00",
-          "end_date": "2026-12-28T00:00:00+00:00",
-          "offer_values": [],
-          "corridors": [],
-          "current_status": "Expiring ≤7 Days",
-          "active": true,
-          "market_launch_date": "2026-07-17T12:01:00+00:00",
-          "market_date_basis": "first_official_campaign_post",
+          "market_launch_date": "2026-09-30T00:00:00+00:00",
+          "market_date_basis": "official_start_date",
           "market_last_changed": null,
           "market_expiry_date": null
         }
@@ -552433,7 +552132,7 @@
         "basis": "first_official_campaign_post"
       },
       {
-        "id": "social-campaign:stc-bank:62e8644a17676c68",
+        "id": "social-campaign:stc-bank:3e478672e796ef46",
         "at": "2026-12-22T00:00:00+00:00",
         "basis": "first_official_campaign_post"
       }
@@ -552444,10 +552143,9 @@
     "new_market_expiries": [],
     "inventory_adjustments": [
       {
-        "id": "detected:d360-bank:0ffab128ea136ebab641",
+        "id": "social-campaign:urpay:b43cf6619f826f8b",
         "fields": [
-          "start_date",
-          "market_launch_date"
+          "title"
         ]
       },
       {
@@ -552458,121 +552156,13 @@
         ]
       },
       {
-        "id": "detected:alinma-pay:f9229c4ed20267e9a2cc",
-        "fields": [
-          "end_date",
-          "current_status"
-        ]
-      },
-      {
-        "id": "social-campaign:tiqmo:5d08e2aa830d6a9f",
-        "fields": [
-          "offer_values"
-        ]
-      },
-      {
-        "id": "social-campaign:stc-bank:fcc03f88afffb8fd",
-        "fields": [
-          "title"
-        ]
-      },
-      {
-        "id": "detected:tiqmo:89908f62d5f010cd07ea",
-        "fields": [
-          "start_date",
-          "market_launch_date",
-          "market_date_basis"
-        ]
-      },
-      {
-        "id": "campaign:urpay:9",
-        "fields": [
-          "start_date",
-          "market_launch_date"
-        ]
-      },
-      {
-        "id": "detected:alinma-pay:4388e8323ca781e0c1eb",
-        "fields": [
-          "terms_note",
-          "end_date",
-          "current_status"
-        ]
-      },
-      {
-        "id": "social-campaign:tiqmo:ebc583da2497a6df",
-        "fields": [
-          "record_added"
-        ]
-      },
-      {
-        "id": "social-campaign:tiqmo:3c377ae311674e57",
-        "fields": [
-          "record_added"
-        ]
-      },
-      {
-        "id": "social-campaign:mobily-pay:f07882c15de073bd",
-        "fields": [
-          "record_added"
-        ]
-      },
-      {
-        "id": "social-campaign:mobily-pay:33a184ad28deca3c",
-        "fields": [
-          "record_added"
-        ]
-      },
-      {
-        "id": "social-campaign:stc-bank:31e99128d1eb7e62",
-        "fields": [
-          "record_added"
-        ]
-      },
-      {
-        "id": "detected:mobily-pay:f2953c8559c1e8fb8c5f",
-        "fields": [
-          "record_removed"
-        ]
-      },
-      {
-        "id": "social-campaign:mobily-pay:746b4b9dc15bcf62",
-        "fields": [
-          "record_removed"
-        ]
-      },
-      {
-        "id": "social-campaign:tiqmo:77e69f0fb01b3a79",
-        "fields": [
-          "record_removed"
-        ]
-      },
-      {
-        "id": "social-campaign:tiqmo:54e4bca6da5ded43",
-        "fields": [
-          "record_removed"
-        ]
-      },
-      {
-        "id": "social-campaign:urpay:ef956796e2f5daee",
-        "fields": [
-          "record_removed"
-        ]
-      },
-      {
-        "id": "social-campaign:urpay:974cbf574f0a70df",
-        "fields": [
-          "record_removed"
-        ]
-      },
-      {
-        "id": "social-campaign:stc-bank:af8b5aef6cc7e03e",
+        "id": "social-campaign:stc-bank:62e8644a17676c68",
         "fields": [
           "record_removed"
         ]
       }
     ],
-    "inventory_adjustment_count": 20,
+    "inventory_adjustment_count": 3,
     "new_event_detected": true,
     "material": true,
     "window_days": 7
@@ -552827,7 +552417,7 @@
       "at": "2026-11-05T11:49:48.306018+00:00"
     }
   },
-  "summary_snapshot_at": "2026-12-28T11:02:24.978399+00:00",
+  "summary_snapshot_at": "2026-12-28T11:05:26.026951+00:00",
   "sitemap_cache": {
     "sitemap:stc-bank:offers": {
       "fetched_at": "2026-12-17T15:08:48.970410+00:00",

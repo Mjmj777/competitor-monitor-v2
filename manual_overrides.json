@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-28T11:01:55.642836+00:00",
+  "updated_at": "2026-12-28T11:04:54.347337+00:00",
   "site_preferences": {
     "home_layout": "fan",
     "updated_at": "2026-12-22T07:45:37.747294+00:00",
@@ -3431,6 +3431,54 @@
       "end_date_source_url": "https://www.alinmapay.com.sa/Offers/eXtra-Offer",
       "end_date_estimated": false,
       "end_date_evidence_type": "official_listing"
+    },
+    {
+      "id": "manual:mobile-batch:stc-bank:da6ac0d8b158ec0ebde67018",
+      "competitor_id": "stc-bank",
+      "title": "15% off at 4 Twins Café",
+      "summary": "Valid until 31 Dec 2028 15% off at 4 Twins Café Enjoy a 15% discount at 4 Twins café using all STC Bank cards",
+      "content_type": "merchant_offer",
+      "campaign_category": "merchant",
+      "official_campaign_page_url": "https://stcbank.com.sa/en/web/guest/w/4twins-offer",
+      "primary_official_source_url": "https://stcbank.com.sa/en/web/guest/w/4twins-offer",
+      "link": "https://stcbank.com.sa/en/web/guest/w/4twins-offer",
+      "end_date": "2028-12-31T00:00:00+00:00",
+      "active": true,
+      "review_approved": true,
+      "review_required": false,
+      "review_decision": "capture_mobile_batch",
+      "reviewed_by": "admin",
+      "reviewed_at": "2026-12-28T11:04:54.347337+00:00",
+      "review_request_id": "3dc9bd5f-9f18-4448-a9e5-077cd887c1bb",
+      "created_at": "2026-12-28T11:04:54.347337+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://stcbank.com.sa/en/web/guest/w/4twins-offer",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    {
+      "id": "manual:mobile-batch:stc-bank:dddfeb1e8e8aa6836db0e66f",
+      "competitor_id": "stc-bank",
+      "title": "35% off on Bafello fashion",
+      "summary": "Valid until 31 Dec 2028 35% off on Bafello fashion Enjoy a 35% off without a maximum discount amount on Bafello Website using all STC Bank cards.",
+      "content_type": "merchant_offer",
+      "campaign_category": "merchant",
+      "official_campaign_page_url": "https://stcbank.com.sa/en/web/guest/w/al-borg-diagnostic",
+      "primary_official_source_url": "https://stcbank.com.sa/en/web/guest/w/al-borg-diagnostic",
+      "link": "https://stcbank.com.sa/en/web/guest/w/al-borg-diagnostic",
+      "end_date": "2028-12-31T00:00:00+00:00",
+      "active": true,
+      "review_approved": true,
+      "review_required": false,
+      "review_decision": "capture_mobile_batch",
+      "reviewed_by": "admin",
+      "reviewed_at": "2026-12-28T11:04:54.347337+00:00",
+      "review_request_id": "3dc9bd5f-9f18-4448-a9e5-077cd887c1bb",
+      "created_at": "2026-12-28T11:04:54.347337+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://stcbank.com.sa/en/web/guest/w/al-borg-diagnostic",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
     }
   ],
   "review_history": [
@@ -3978,6 +4026,21 @@
       "conflicts": 0,
       "reasons": {
         "existing_unconfirmed_evidence": 4
+      }
+    },
+    {
+      "request_id": "3dc9bd5f-9f18-4448-a9e5-077cd887c1bb",
+      "competitor_id": "stc-bank",
+      "at": "2026-12-28T11:04:54.347337+00:00",
+      "discovered": 50,
+      "added": 2,
+      "duplicates": 7,
+      "expiry_added": 0,
+      "links_added": 0,
+      "skipped": 41,
+      "conflicts": 1,
+      "reasons": {
+        "existing_unconfirmed_evidence": 41
       }
     }
   ]
