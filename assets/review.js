@@ -167,11 +167,11 @@
   }
 
   function showBanner(text, kind) {
-    let node = document.getElementById("review-bg-status");
-    if (!node) { node = C.el("div", { id: "review-bg-status", class: "review-save-status" }); document.body.append(node); }
-    node.textContent = text; node.dataset.kind = kind || "";
+    const node = document.getElementById("review-bg-status");
+    node.textContent = text; node.dataset.kind = kind || ""; node.hidden = false;
     return node;
   }
+  function hideBanner() { document.getElementById("review-bg-status").hidden = true; }
 
   async function submitDecision(payload) {
     if (state.sending) return; state.sending = true; closeModal();
@@ -184,15 +184,15 @@
       if (!response.ok) throw new Error(response.status === 409 ? C.t("reviewBusy") : (result.message || `HTTP ${response.status}`));
       requestId = result.request_id;
     } catch (error) {
-      state.sending = false; document.getElementById("review-bg-status")?.remove();
+      state.sending = false; hideBanner();
       alert(`${C.t("reviewSaveFailed")}: ${error.message || error}`); return;
     }
     // Accepted: hide the items right away and keep the page usable while GitHub applies and publishes the decision.
     ids.forEach((id) => { state.hidden.add(id); state.selected.delete(id); });
     state.sending = false; render(); updateBulk();
     showBanner(C.t("reviewQueuedBg"), "pending");
-    pollReview(requestId).then(() => { showBanner(C.t("reviewAppliedBg"), "ok"); setTimeout(() => document.getElementById("review-bg-status")?.remove(), 6000); })
-      .catch((error) => { ids.forEach((id) => state.hidden.delete(id)); render(); document.getElementById("review-bg-status")?.remove(); alert(`${C.t("reviewSaveFailed")}: ${error.message || error}`); });
+    pollReview(requestId).then(() => { showBanner(C.t("reviewAppliedBg"), "ok"); setTimeout(() => hideBanner(), 6000); })
+      .catch((error) => { ids.forEach((id) => state.hidden.delete(id)); render(); hideBanner(); alert(`${C.t("reviewSaveFailed")}: ${error.message || error}`); });
   }
 
   function bind() {
