@@ -783,3 +783,6 @@ body.layout-intelligence-os { --sc-acc:#b79cff; --sc-acc-ink:#1a1230; --sc-pan:#
 .sc-suggest { display:block; padding:12px 14px; border:1px dashed var(--sc-acc); border-radius:14px; color:var(--sc-acc); text-decoration:none; font-size:13px; }
 @media (max-width:1100px){ .sc-layout { grid-template-columns:1fr; } .sc-hero { grid-template-columns:1fr; } .sc-fan { overflow:hidden; } }
 @media (max-width:560px){ .sc-grid { grid-template-columns:1fr; } .sc-fan__card { width:130px; height:190px; transform:translateX(calc(var(--k) * 34px)) rotate(calc(var(--k) * 7deg)); } .sc-fan { height:225px; } }
+
+.brand__mark img{width:42px;height:42px;display:block;border-radius:12px}
+body.layout-intelligence-os .brand__mark{background:transparent;padding:0;overflow:hidden}
