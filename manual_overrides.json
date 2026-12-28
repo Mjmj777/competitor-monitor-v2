@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-28T11:41:37.699533+00:00",
+  "updated_at": "2026-12-28T12:32:38.794251+00:00",
   "site_preferences": {
     "home_layout": "fan",
     "updated_at": "2026-12-22T07:45:37.747294+00:00",
@@ -4006,6 +4006,38 @@
       "active": true,
       "terms_note": "Free transfer fees for transfers of SAR 1,000 or more (SAR 500+ per page text); SAR 9 fee below SAR 500. Extended: valid 1 Aug - 31 Dec 2026 per official page.",
       "title": "Zero-Fee International Transfers – Aug–Dec 2026"
+    },
+    "social-campaign:stc-bank:a408ca06ce106757": {
+      "review_decision": "edit_item",
+      "reviewed_by": "admin",
+      "reviewed_at": "2026-12-28T12:32:38.794251+00:00",
+      "review_request_id": "c07d6810-5ee2-4029-896f-800c3e5715a8",
+      "manual_override": true,
+      "title": "We’ve tripled it From 24 to 72 winners every day with the Multiplier Account Deposit now and you could be next",
+      "summary": "We’ve tripled it From 24 to 72 winners every day with the Multiplier Account Deposit now and you could be next💰",
+      "mechanic": "",
+      "eligibility": "",
+      "terms_note": "",
+      "snippet": "We’ve tripled it From 24 to 72 winners every day with the Multiplier Account Deposit now and you could be next💰",
+      "content_type": "campaign",
+      "suggested_record_type": "campaign",
+      "campaign_category": "engagement",
+      "primary_category": "engagement",
+      "categories": [
+        "engagement"
+      ],
+      "start_date": "2026-12-28T00:00:00+00:00",
+      "end_date": "2026-12-31T00:00:00+00:00",
+      "official_campaign_page_url": "",
+      "primary_official_source_url": "https://www.instagram.com/p/DhfB8I7PRja",
+      "link": "https://www.instagram.com/p/DhfB8I7PRja",
+      "social_links": {
+        "instagram": "https://www.instagram.com/p/DhfB8I7PRja",
+        "facebook": "https://www.facebook.com/reel/1693428948927948/"
+      },
+      "review_required": false,
+      "review_reasons": [],
+      "review_approved": true
     }
   },
   "new_items": [
@@ -4704,6 +4736,17 @@
       "record_ids": [
         "detected:d360-bank:d0977af8ea41b12760a3"
       ]
+    },
+    {
+      "request_id": "c07d6810-5ee2-4029-896f-800c3e5715a8",
+      "reviewed_at": "2026-12-28T12:32:38.794251+00:00",
+      "reviewed_by": "admin",
+      "action": "edit_item",
+      "item_ids": [
+        "social-campaign:stc-bank:a408ca06ce106757"
+      ],
+      "campaign_id": null,
+      "record_ids": []
     }
   ],
   "mobile_scan_history": [
