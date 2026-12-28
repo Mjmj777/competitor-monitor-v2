@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-28T12:35:43.021633+00:00",
+  "updated_at": "2026-12-28T12:59:17.269725+00:00",
   "site_preferences": {
     "home_layout": "fan",
     "updated_at": "2026-12-22T07:45:37.747294+00:00",
@@ -2724,8 +2724,8 @@
       "review_reasons": [],
       "review_decision": "mark_not_campaign",
       "reviewed_by": "admin",
-      "reviewed_at": "2026-12-28T12:35:43.021633+00:00",
-      "review_request_id": "177aafad-5940-41b6-9eba-70355cbb3f00",
+      "reviewed_at": "2026-12-28T12:59:17.269725+00:00",
+      "review_request_id": "8826f911-0b51-4a1c-930f-a00935118a9c",
       "campaign_id": "campaign:urpay:1",
       "linked_campaign_id": "campaign:urpay:1",
       "record_role": "campaign_evidence",
@@ -4751,6 +4751,17 @@
     {
       "request_id": "177aafad-5940-41b6-9eba-70355cbb3f00",
       "reviewed_at": "2026-12-28T12:35:43.021633+00:00",
+      "reviewed_by": "admin",
+      "action": "mark_not_campaign",
+      "item_ids": [
+        "detected:urpay:d5bb9e4e4cbdb4917a9d"
+      ],
+      "campaign_id": null,
+      "record_ids": []
+    },
+    {
+      "request_id": "8826f911-0b51-4a1c-930f-a00935118a9c",
+      "reviewed_at": "2026-12-28T12:59:17.269725+00:00",
       "reviewed_by": "admin",
       "action": "mark_not_campaign",
       "item_ids": [
