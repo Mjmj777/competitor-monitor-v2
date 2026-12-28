@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-28T12:32:38.794251+00:00",
+  "updated_at": "2026-12-28T12:35:43.021633+00:00",
   "site_preferences": {
     "home_layout": "fan",
     "updated_at": "2026-12-22T07:45:37.747294+00:00",
@@ -2722,15 +2722,15 @@
     "detected:urpay:d5bb9e4e4cbdb4917a9d": {
       "review_required": false,
       "review_reasons": [],
-      "review_decision": "link_existing",
+      "review_decision": "mark_not_campaign",
       "reviewed_by": "admin",
-      "reviewed_at": "2026-08-27T05:30:33.177261+00:00",
-      "review_request_id": "2ee9907d-5acb-43e4-92a9-9f47caef7eb2",
+      "reviewed_at": "2026-12-28T12:35:43.021633+00:00",
+      "review_request_id": "177aafad-5940-41b6-9eba-70355cbb3f00",
       "campaign_id": "campaign:urpay:1",
       "linked_campaign_id": "campaign:urpay:1",
       "record_role": "campaign_evidence",
       "content_type": "awareness",
-      "current_status": "Linked"
+      "current_status": "Reviewed"
     },
     "campaign:alinma-pay:5": {
       "manual_override": true,
@@ -4744,6 +4744,17 @@
       "action": "edit_item",
       "item_ids": [
         "social-campaign:stc-bank:a408ca06ce106757"
+      ],
+      "campaign_id": null,
+      "record_ids": []
+    },
+    {
+      "request_id": "177aafad-5940-41b6-9eba-70355cbb3f00",
+      "reviewed_at": "2026-12-28T12:35:43.021633+00:00",
+      "reviewed_by": "admin",
+      "action": "mark_not_campaign",
+      "item_ids": [
+        "detected:urpay:d5bb9e4e4cbdb4917a9d"
       ],
       "campaign_id": null,
       "record_ids": []
