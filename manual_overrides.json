@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-22T07:45:37.747294+00:00",
+  "updated_at": "2026-12-28T11:01:55.642836+00:00",
   "site_preferences": {
     "home_layout": "fan",
     "updated_at": "2026-12-22T07:45:37.747294+00:00",
@@ -2795,7 +2795,12 @@
       "start_date_basis": "first_verified_social_post",
       "start_date_source_url": "https://x.com/alinmapay/status/2078087619943055657",
       "start_date_estimated": true,
-      "start_date_evidence_type": "first_verified_social_post"
+      "start_date_evidence_type": "first_verified_social_post",
+      "end_date": "2026-12-28T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Musaned-Cashback",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
     },
     "post:alinma-pay:instagram:0bb6aa97c34f70136874": {
       "campaign_id": "detected:alinma-pay:4388e8323ca781e0c1eb",
@@ -3139,6 +3144,146 @@
       "review_required": false,
       "review_reasons": [],
       "review_approved": true
+    },
+    "detected:alinma-pay:f81b25b0ba1f15bc2b8e": {
+      "end_date": "2026-12-31T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Sayyar---April2026",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:b3f8340241e33b97ad1b": {
+      "end_date": "2027-10-12T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Bagit",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:72c235c925117acb0d14": {
+      "end_date": "2027-10-12T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/PilatesStudio",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:1c3391c05f00321bd235": {
+      "end_date": "2027-06-10T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Fayendra",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:1ac196575054be07ea11": {
+      "end_date": "2027-01-30T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Al-Muhaidb-Offer---Feb-2026",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:54b95ebfea5fcf2368fb": {
+      "end_date": "2027-01-30T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/EWAA-Hotels-Offer---Feb-2026",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:806ef8c9227cc1b3d255": {
+      "end_date": "2027-01-30T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Stily-Offer---Feb-2026",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:77af9e1231314e9f5645": {
+      "end_date": "2027-01-30T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Grand-Plaza-Hotels---Feb-2026",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:cdcbdcda9244e5d88956": {
+      "end_date": "2027-10-12T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/AniDani",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:49cf4a2692b6816f6d5f": {
+      "end_date": "2027-06-30T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/ShawrmaClasic",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:924caca1056590d9971c": {
+      "end_date": "2026-12-31T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Booking-Sep",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:af6866c376dc793f5844": {
+      "end_date": "2026-12-31T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Almaha-Optical-Offer",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:a5a0a257923ff81a7118": {
+      "end_date": "2026-12-31T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Alsanidi-Offer",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:e2d8115db161b6a2c77c": {
+      "end_date": "2027-10-28T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Raza-Al-Sakba-Offer",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:bd37d4aeac101bfa01c8": {
+      "end_date": "2027-01-31T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Acrofit-Offer",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:b7cbca50e4389c81eb15": {
+      "end_date": "2026-12-15T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Alrimaya-Offer",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:fa27cb480891f7fa93e2": {
+      "end_date": "2027-01-31T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Aromatic-Offer",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:ae4225f8b50b5e9bc8b5": {
+      "end_date": "2026-12-31T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Address-cafe-Offer",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:96681e70812d6600cf2a": {
+      "end_date": "2026-12-31T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Diplomat-Sweets-Offer",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    "detected:alinma-pay:f9229c4ed20267e9a2cc": {
+      "end_date": "2026-12-31T00:00:00+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/International-Transfer",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
     }
   },
   "new_items": [
@@ -3214,6 +3359,78 @@
         "post:stc-bank:x:ec0258621183dfd52421"
       ],
       "created_at": "2026-08-27T04:44:49.998803+00:00"
+    },
+    {
+      "id": "manual:mobile-batch:alinma-pay:90ba8a6b8752f441dbb5a3d2",
+      "competitor_id": "alinma-pay",
+      "title": "عرض ستايلي - خصم يصل حتى 20%",
+      "summary": "عرض ستايلي - خصم يصل حتى 20% حتى ديسمبر 31, 2027",
+      "content_type": "merchant_offer",
+      "campaign_category": "merchant",
+      "official_campaign_page_url": "https://www.alinmapay.com.sa/Offers/Styli-Offer",
+      "primary_official_source_url": "https://www.alinmapay.com.sa/Offers/Styli-Offer",
+      "link": "https://www.alinmapay.com.sa/Offers/Styli-Offer",
+      "end_date": "2027-12-31T00:00:00+00:00",
+      "active": true,
+      "review_approved": true,
+      "review_required": false,
+      "review_decision": "capture_mobile_batch",
+      "reviewed_by": "admin",
+      "reviewed_at": "2026-12-28T11:01:55.642836+00:00",
+      "review_request_id": "f78d807f-eaf0-4a07-af1b-92c28eb6da3a",
+      "created_at": "2026-12-28T11:01:55.642836+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Styli-Offer",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    {
+      "id": "manual:mobile-batch:alinma-pay:50e4bc503b04efc0e827e03f",
+      "competitor_id": "alinma-pay",
+      "title": "عرض دفّة - خصم 15% عبر Daffah.sa",
+      "summary": "عرض دفّة - خصم 15% عبر Daffah.sa حتى ديسمبر 31, 2027",
+      "content_type": "merchant_offer",
+      "campaign_category": "merchant",
+      "official_campaign_page_url": "https://www.alinmapay.com.sa/Offers/Daffah-Offer",
+      "primary_official_source_url": "https://www.alinmapay.com.sa/Offers/Daffah-Offer",
+      "link": "https://www.alinmapay.com.sa/Offers/Daffah-Offer",
+      "end_date": "2027-12-31T00:00:00+00:00",
+      "active": true,
+      "review_approved": true,
+      "review_required": false,
+      "review_decision": "capture_mobile_batch",
+      "reviewed_by": "admin",
+      "reviewed_at": "2026-12-28T11:01:55.642836+00:00",
+      "review_request_id": "f78d807f-eaf0-4a07-af1b-92c28eb6da3a",
+      "created_at": "2026-12-28T11:01:55.642836+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/Daffah-Offer",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
+    },
+    {
+      "id": "manual:mobile-batch:alinma-pay:33479ff586da62aa0def5ef4",
+      "competitor_id": "alinma-pay",
+      "title": "عرض اكسترا - خصم إضافي 15% (بحد أقصى 300 ريال)",
+      "summary": "عرض اكسترا - خصم إضافي 15% (بحد أقصى 300 ريال) حتى يناير 2, 2027",
+      "content_type": "merchant_offer",
+      "campaign_category": "merchant",
+      "official_campaign_page_url": "https://www.alinmapay.com.sa/Offers/eXtra-Offer",
+      "primary_official_source_url": "https://www.alinmapay.com.sa/Offers/eXtra-Offer",
+      "link": "https://www.alinmapay.com.sa/Offers/eXtra-Offer",
+      "end_date": "2027-01-02T00:00:00+00:00",
+      "active": true,
+      "review_approved": true,
+      "review_required": false,
+      "review_decision": "capture_mobile_batch",
+      "reviewed_by": "admin",
+      "reviewed_at": "2026-12-28T11:01:55.642836+00:00",
+      "review_request_id": "f78d807f-eaf0-4a07-af1b-92c28eb6da3a",
+      "created_at": "2026-12-28T11:01:55.642836+00:00",
+      "end_date_basis": "explicit_mobile_listing",
+      "end_date_source_url": "https://www.alinmapay.com.sa/Offers/eXtra-Offer",
+      "end_date_estimated": false,
+      "end_date_evidence_type": "official_listing"
     }
   ],
   "review_history": [
@@ -3745,6 +3962,23 @@
         "site:home-layout"
       ],
       "layout": "fan"
+    }
+  ],
+  "mobile_scan_history": [
+    {
+      "request_id": "f78d807f-eaf0-4a07-af1b-92c28eb6da3a",
+      "competitor_id": "alinma-pay",
+      "at": "2026-12-28T11:01:55.642836+00:00",
+      "discovered": 29,
+      "added": 3,
+      "duplicates": 1,
+      "expiry_added": 21,
+      "links_added": 0,
+      "skipped": 4,
+      "conflicts": 0,
+      "reasons": {
+        "existing_unconfirmed_evidence": 4
+      }
     }
   ]
 }
