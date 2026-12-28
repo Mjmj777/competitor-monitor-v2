@@ -66,3 +66,29 @@ assert.equal((await post({ action: "add_item", item_ids: ["new:item"], competito
 assert.equal((await post({ action: "add_item", item_ids: ["new:item"], competitor_id: "Bad Comp", official_source_url: "https://x.y/" })).status, 400);
 
 console.log("Worker Admin review tests passed");
+
+const mobile = { action:"capture_mobile", item_ids:["new:mobile"], capture_public:true,
+  competitor_id:"stc-bank", title:"Public sample offer", summary:"Public selected offer description",
+  campaign_category:"remittance", official_source_url:"https://www.stcbank.com.sa/en/offers/sample?token=test#private",
+  irrelevant:"must not be forwarded" };
+assert.equal((await post(mobile)).status,202);
+assert.equal(dispatchedPayload.action,"capture_mobile");
+assert.equal(dispatchedPayload.official_source_url,"https://www.stcbank.com.sa/en/offers/sample");
+assert.equal(dispatchedPayload.irrelevant,undefined);
+assert.equal((await post(mobile,viewer)).status,403);
+for (const bad of [
+  {...mobile,capture_public:false}, {...mobile,summary:""}, {...mobile,title:""},
+  {...mobile,official_source_url:"https://evil.example/x"},
+  {...mobile,official_source_url:"https://stcbank.com.sa.evil.example/"},
+  {...mobile,official_source_url:"https://stcbank.com.sa@evil.example/"},
+  {...mobile,official_source_url:"http://stcbank.com.sa/"},
+  {...mobile,official_source_url:"https://stcbank.com.sa:444/"},
+  {...mobile,competitor_id:"barq"},
+  {...mobile,item_ids:["new:item"]},
+]) assert.equal((await post(bad)).status,400);
+const crossOrigin = await worker.fetch(new Request("https://competitor-monitors.com/__review", {
+  method:"POST", headers:{Cookie:admin,"Content-Type":"application/json",Origin:"https://other.example"},
+  body:JSON.stringify(mobile)
+}),env);
+assert.equal(crossOrigin.status,403);
+console.log("Mobile capture Admin and public source checks passed");

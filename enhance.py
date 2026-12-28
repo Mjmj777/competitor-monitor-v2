@@ -15,6 +15,7 @@ import relay
 from urllib3.util.retry import Retry
 
 import robots_policy
+import mobile_capture
 
 BASE = Path(__file__).resolve().parent
 DATA_PATH = BASE / "data.json"
@@ -1073,6 +1074,7 @@ def append_change(item,typ,details=None):
 def add_manual_new_items(data, overrides):
     existing={i.get("id") for i in data.get("items",[])}
     for row in overrides.get("new_items",[]) or []:
+        if row.get("mobile_capture"): continue
         if not row.get("id") or row["id"] in existing: continue
         if manual_patch(overrides,row["id"]).get("deleted"): continue
         approved=bool(row.get("review_approved"))
@@ -3812,6 +3814,10 @@ def main():
     initial_review_count=sum(bool(item.get("active") is not False and item.get("review_required")) for item in data.get("items",[]))
     if target.casefold() not in {"", "all", "*"}:print(f"[TARGET] detail verification for {target}")
     print(f"[STAGE 1/5] Verify official detail pages · review queue={initial_review_count}",flush=True)
+    # Mobile submissions are evidence only. Remove them before automatic verification,
+    # classification, and deduplication; restore their durable review state at the end.
+    capture_ids=mobile_capture.mobile_ids(overrides)
+    data["items"]=[item for item in data.get("items",[]) if item.get("id") not in capture_ids]
     repair_legacy_mobily_text(data)
     apply_manual_deletions(data,overrides)
     add_manual_new_items(data,overrides)
@@ -3860,6 +3866,7 @@ def main():
     # automatic winner labels on campaign-mechanic posts are removed. Keep this
     # immediately before review_after so the persisted scan totals match the data.
     normalize_winner_announcements(data)
+    mobile_capture.restore_captures(data,overrides,PERSISTENT_ITEM_OVERRIDE_FIELDS)
     scan_summary["review_after"]=sum(bool(item.get("active") is not False and item.get("review_required")) for item in data.get("items",[]))
     # Stage 2 can legitimately surface previously unflagged social posts as Potential Campaigns
     # or Potential Merchant Offers. Measure the cleanup against the queue that the full scan

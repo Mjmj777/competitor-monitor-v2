@@ -15,13 +15,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from mobile_capture import create_capture
+
 BASE = Path(__file__).resolve().parent
 DATA_PATH = BASE / "data.json"
 OVERRIDES_PATH = BASE / "manual_overrides.json"
 ALLOWED_ACTIONS = {
     "confirm_campaign", "confirm_merchant_offer", "confirm_merchant_offers_bulk", "group_campaign",
     "link_existing", "mark_not_campaign", "mark_awareness", "merge_campaigns", "undo_merge", "set_site_layout",
-    "edit_item", "delete_item", "add_item",
+    "edit_item", "delete_item", "add_item", "capture_mobile",
 }
 # Fields an Admin may set with "edit_item" (the dashboard's Edit dialog). Lifecycle
 # (status/active) is never stored: it is always derived from the dates.
@@ -332,6 +334,28 @@ def apply(payload, reviewer, request_id):
         save(OVERRIDES_PATH, overrides)
         save(DATA_PATH, data)
         print(json.dumps({"applied": True, "action": action, "layout": layout}, ensure_ascii=False))
+        return
+    if action == "capture_mobile":
+        if item_ids != ["new:mobile"]:
+            raise ValueError("Invalid mobile capture request")
+        known = {c.get("id") for c in data.get("competitors", [])} or {i.get("competitor_id") for i in data.get("items", [])}
+        if payload.get("competitor_id") not in known:
+            raise ValueError("Unknown competitor")
+        stamp = datetime.now(timezone.utc).isoformat()
+        row = create_capture(payload, clean(reviewer, 100) or "admin", clean(request_id, 120), stamp)
+        new_items = overrides.setdefault("new_items", [])
+        if any(item.get("id") == row["id"] for item in new_items):
+            print(json.dumps({"applied": True, "duplicate": True, "item_id": row["id"]}))
+            return
+        new_items.append(row)
+        history = overrides.setdefault("review_history", [])
+        history.append({"request_id": row["review_request_id"], "reviewed_at": stamp,
+                        "reviewed_by": row["reviewed_by"], "action": action, "item_ids": [row["id"]]})
+        overrides["review_history"] = history[-500:]
+        overrides["schema_version"] = 3
+        overrides["updated_at"] = stamp
+        save(OVERRIDES_PATH, overrides)
+        print(json.dumps({"applied": True, "action": action, "item_id": row["id"]}))
         return
     if action == "add_item":
         competitor_id = clean(payload.get("competitor_id"), 60)

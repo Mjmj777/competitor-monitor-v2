@@ -568,6 +568,7 @@ const REVIEW_ACTIONS = new Set([
   "edit_item",
   "delete_item",
   "add_item",
+  "capture_mobile",
 ]);
 
 function validateAdminJsonRequest(request, session) {
@@ -582,6 +583,23 @@ function validateAdminJsonRequest(request, session) {
   return null;
 }
 
+const MOBILE_CAPTURE_HOSTS = Object.freeze({
+  "stc-bank": "stcbank.com.sa", "barq": "barq.com",
+  "mobily-pay": "mobilypay.sa", "tiqmo": "tiqmo.com",
+  "urpay": "urpay.com.sa", "alinma-pay": "alinmapay.com.sa", "d360-bank": "d360.com",
+});
+function mobileCaptureSource(competitor, value) {
+  if (typeof value !== "string" || !value || value.length > 1800 || /[\\\x00-\x20\x7f]/.test(value)) return null;
+  try {
+    const url = new URL(value);
+    const expected = Object.hasOwn(MOBILE_CAPTURE_HOSTS, competitor) ? MOBILE_CAPTURE_HOSTS[competitor] : null;
+    if (!expected || url.protocol !== "https:" || url.username || url.password || url.port ||
+        url.hostname.toLowerCase().replace(/^www\./, "") !== expected) return null;
+    url.search = ""; url.hash = "";
+    return url.toString();
+  } catch { return null; }
+}
+
 function validReviewPayload(payload) {
   if (!payload || !REVIEW_ACTIONS.has(String(payload.action || ""))) return "Unknown review action";
   const maxItems = payload.action === "confirm_merchant_offers_bulk" ? 200 : 50;
@@ -591,6 +609,13 @@ function validReviewPayload(payload) {
   if (payload.action === "set_site_layout" && !new Set(["classic", "intelligence-os", "fan"]).has(String(payload.layout || ""))) return "Unknown site layout";
   if (new Set(["edit_item", "delete_item"]).has(payload.action) && payload.item_ids.length !== 1) return "Edit one record at a time";
   if (payload.action === "add_item" && (!/^[a-z0-9-]{2,60}$/.test(String(payload.competitor_id || "")) || !payload.official_source_url)) return "Competitor and official source URL are required";
+  if (payload.action === "capture_mobile") {
+    if (payload.item_ids.length !== 1 || payload.item_ids[0] !== "new:mobile") return "Invalid mobile capture request";
+    if (payload.capture_public !== true) return "Confirm public offer information only";
+    if (!mobileCaptureSource(payload.competitor_id, payload.official_source_url)) return "Source must match the official competitor HTTPS host";
+    if (typeof payload.title !== "string" || !payload.title.trim() || typeof payload.summary !== "string" || !payload.summary.trim()) return "Title and selected public offer text are required";
+    if (!new Set(["remittance","musaned","sadad","card","engagement","other","merchant"]).has(payload.campaign_category || "other")) return "Unknown category";
+  }
   if (payload.link_campaign_id != null && (typeof payload.link_campaign_id !== "string" || (payload.link_campaign_id && !/^[A-Za-z0-9:._-]{4,240}$/.test(payload.link_campaign_id)))) return "Invalid linked campaign";
   for (const field of ["title", "summary", "campaign_category", "record_type", "start_date", "end_date", "published_at", "official_source_url", "primary_source_url", "mechanic", "eligibility", "terms_note"]) {
     if (payload[field] != null && typeof payload[field] !== "string") return `Invalid ${field}`;
@@ -652,6 +677,15 @@ async function handleReview(request, env, session) {
   }
   const invalid = validReviewPayload(payload);
   if (invalid) return jsonResponse({ error: "invalid_review", message: invalid }, 400);
+  if (payload.action === "capture_mobile") {
+    // Only the explicitly shared public fields are sent to the public repository workflow.
+    payload = {
+      action: "capture_mobile", item_ids: ["new:mobile"], capture_public: true,
+      competitor_id: payload.competitor_id, campaign_category: payload.campaign_category || "other",
+      official_source_url: mobileCaptureSource(payload.competitor_id, payload.official_source_url),
+      title: payload.title.trim(), summary: payload.summary.trim(),
+    };
+  }
   const token = String(env.GITHUB_ACTIONS_TOKEN || "").trim();
   if (!token) return jsonResponse({ error: "missing_github_token", message: "GITHUB_ACTIONS_TOKEN is not configured" }, 503);
   // GitHub's shared workflow concurrency group safely serializes monitor and review
