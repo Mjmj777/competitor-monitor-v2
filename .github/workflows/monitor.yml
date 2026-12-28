@@ -104,6 +104,8 @@ jobs:
           python tests/review_apply_test.py
           python tests/dedup_safety_test.py
           python tests/parser_card_scope_test.py
+          node --check assets/mobile-capture.js
+          python tests/mobile_capture_test.py
           python tests/capture_integrity_test.py
           python tests/social_intake_test.py
           python tests/sitemap_robots_test.py
