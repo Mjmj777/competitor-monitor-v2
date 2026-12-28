@@ -35,7 +35,7 @@
   const script = 'const u = new URL(location.href); u.search = ""; u.hash = "";\n'
     + 'const text = String(window.getSelection() || "").trim().slice(0, 1000);\n'
     + 'const data = {url:u.href, title:document.title.slice(0, 280), text:text};\n'
-    + 'completion("https://competitor-monitors.com/review.html#mobile-capture=" + encodeURIComponent(JSON.stringify(data)));';
+    + 'completion("https://competitor-monitors.com/mobile.html#mobile-capture=" + encodeURIComponent(JSON.stringify(data)));';
   function siteForUrl(value) {
     try {
       const url = new URL(value);

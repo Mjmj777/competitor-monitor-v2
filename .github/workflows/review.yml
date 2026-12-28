@@ -73,6 +73,10 @@ jobs:
           python tests/parser_card_scope_test.py
           node --check assets/mobile-capture.js
           python tests/mobile_capture_test.py
+          python tests/mobile_batch_test.py
+          node --check assets/mobile-scanner.js
+          node tests/mobile_scanner_test.mjs
+          node --check assets/mobile-legacy-redirect.js
           python tests/social_intake_test.py
           python tests/sitemap_robots_test.py
           python tests/relay_test.py
@@ -127,8 +131,9 @@ jobs:
         shell: bash
         run: |
           mkdir -p cloudflare-site/assets
-          cp index.html competitor.html item.html review.html competitor_campaigns_latest.xlsx cloudflare-site/
+          cp index.html competitor.html item.html review.html mobile.html competitor_campaigns_latest.xlsx cloudflare-site/
           python tools/build_site_data.py data.json cloudflare-site/data.json
+          python mobile_batch_assets.py
           cp -R assets/. cloudflare-site/assets/
 
       - name: Deploy Worker and site to Cloudflare

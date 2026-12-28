@@ -302,7 +302,7 @@ _MOBILY_MERCHANT_PHRASES = (
 )
 
 # Admin decisions that fix a record's type and dates; automatic classifiers never undo them.
-ADMIN_FINAL_DECISIONS={"confirm_campaign","confirm_merchant_offer","confirm_merchant_offers_bulk","edit_item"}
+ADMIN_FINAL_DECISIONS={"confirm_campaign","confirm_merchant_offer","confirm_merchant_offers_bulk","edit_item","capture_mobile_batch"}
 
 def admin_final(item):
     return bool(item.get("review_approved") and item.get("review_decision") in ADMIN_FINAL_DECISIONS)
@@ -1087,6 +1087,8 @@ def add_manual_new_items(data, overrides):
             "verified":False,"review_required":not approved,"review_reasons":[] if approved else ["manual_new_campaign_pending_verification"],"manual_override":True,"first_seen":row.get("created_at") or iso(now()),"last_changed":row.get("created_at") or iso(now()),"change_history":[],
             "review_approved":approved,"review_decision":row.get("review_decision"),"reviewed_by":row.get("reviewed_by"),"reviewed_at":row.get("reviewed_at"),"review_request_id":row.get("review_request_id"),"evidence_ids":row.get("evidence_ids") or []
         }
+        if row.get("review_decision") == "capture_mobile_batch":
+            item.update({k:row[k] for k in ("end_date_basis","end_date_source_url","end_date_estimated","end_date_evidence_type") if k in row})
         append_change(item,"manual_created")
         data.setdefault("items",[]).append(item); existing.add(item["id"])
 
@@ -3803,6 +3805,7 @@ def cli_args():
 def main():
     cli=cli_args();target=clean(cli.competitor or "all")
     data=load(DATA_PATH,{});state=load(STATE_PATH,{"schema_version":5,"items":{}});config=load(CONFIG_PATH,{});overrides=load(OVERRIDES_PATH,{"items":{},"new_items":[]})
+    data["mobile_scan_history"]=overrides.get("mobile_scan_history", [])[-100:]
     repaired_saved_merges=sanitize_incompatible_saved_merges(data,overrides)
     preference=overrides.get("site_preferences") or {}
     if preference.get("home_layout") in {"classic","intelligence-os","fan"}:

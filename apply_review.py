@@ -16,6 +16,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from mobile_capture import create_capture
+from mobile_batch import apply_batch
 
 BASE = Path(__file__).resolve().parent
 DATA_PATH = BASE / "data.json"
@@ -23,7 +24,7 @@ OVERRIDES_PATH = BASE / "manual_overrides.json"
 ALLOWED_ACTIONS = {
     "confirm_campaign", "confirm_merchant_offer", "confirm_merchant_offers_bulk", "group_campaign",
     "link_existing", "mark_not_campaign", "mark_awareness", "merge_campaigns", "undo_merge", "set_site_layout",
-    "edit_item", "delete_item", "add_item", "capture_mobile",
+    "edit_item", "delete_item", "add_item", "capture_mobile", "capture_mobile_batch",
 }
 # Fields an Admin may set with "edit_item" (the dashboard's Edit dialog). Lifecycle
 # (status/active) is never stored: it is always derived from the dates.
@@ -334,6 +335,16 @@ def apply(payload, reviewer, request_id):
         save(OVERRIDES_PATH, overrides)
         save(DATA_PATH, data)
         print(json.dumps({"applied": True, "action": action, "layout": layout}, ensure_ascii=False))
+        return
+    if action == "capture_mobile_batch":
+        from enhance import extract_dates_from_text
+        stamp = datetime.now(timezone.utc).isoformat()
+        result = apply_batch(payload, data, overrides, load(BASE / "config.json", {}),
+                             clean(reviewer, 100) or "admin", clean(request_id, 120), stamp, extract_dates_from_text)
+        overrides["updated_at"] = stamp
+        overrides["schema_version"] = 3
+        save(OVERRIDES_PATH, overrides)
+        print(json.dumps(result, ensure_ascii=False))
         return
     if action == "capture_mobile":
         if item_ids != ["new:mobile"]:
