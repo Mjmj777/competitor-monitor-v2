@@ -16,6 +16,29 @@ GENERIC = {"offer", "offers", "all offers", "learn more", "read more", "view det
            "details", "terms and conditions", "عرض", "العروض", "عروض", "اعرف المزيد", "المزيد", "التفاصيل"}
 BLOCK = re.compile(r"sign in|log in|password|one.time password|access denied|verify your identity|captcha|كلمة المرور|تسجيل الدخول|رمز التحقق", re.I)
 
+
+_AR_MONTHS={"يناير":1,"فبراير":2,"مارس":3,"أبريل":4,"ابريل":4,"مايو":5,"يونيو":6,"يوليو":7,"أغسطس":8,"اغسطس":8,"سبتمبر":9,"أكتوبر":10,"اكتوبر":10,"نوفمبر":11,"ديسمبر":12}
+_EN_MONTHS={m:i+1 for i,m in enumerate("january february march april may june july august september october november december".split())}
+_LISTING_END=re.compile(
+    r"(?:حتى|until(?:\s+the\s+end\s+of)?|ends?(?:\s+on)?|valid\s+(?:until|till|through))\s+"
+    r"(?:(?P<am>[\u0621-\u064a]+)\s+(?P<ad>\d{1,2})\s*,?\s*(?P<ay>20\d{2})"
+    r"|(?P<em>[A-Za-z]+)\s+(?P<ed>\d{1,2})(?:st|nd|rd|th)?\s*,?\s*(?P<ey>20\d{2}))", re.I)
+
+def listing_end(text):
+    """Explicit full-year end date written on an official listing card or offer page ('حتى ديسمبر 31, 2026')."""
+    found=None
+    for m in _LISTING_END.finditer(unicodedata.normalize("NFKC",str(text or ""))):
+        month=_AR_MONTHS.get(m.group("am")) if m.group("am") else _EN_MONTHS.get((m.group("em") or "").lower())
+        day=int(m.group("ad") or m.group("ed") or 0);year=int(m.group("ay") or m.group("ey") or 0)
+        try:
+            if month: found=datetime(year,month,day,tzinfo=timezone.utc).strftime("%Y-%m-%dT00:00:00+00:00"),m.group(0)
+        except ValueError: pass
+    return found
+
+def _host(value):
+    try: return (urlsplit(str(value or "")).hostname or "").casefold().removeprefix("www.")
+    except ValueError: return ""
+
 def key_title(value):
     s = unicodedata.normalize("NFKC", str(value or "")).casefold().replace("ـ", "")
     s = re.sub(r"[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed]", "", s)
@@ -72,7 +95,7 @@ def apply_batch(payload, data, overrides, config, reviewer, request_id, stamp, d
     history = overrides.setdefault("mobile_scan_history", [])
     previous = next((r for r in history if r.get("request_id") == request_id), None)
     if previous: return previous
-    result = {"request_id":request_id,"competitor_id":comp,"at":stamp,"discovered":len(cards),"added":0,"duplicates":0,"expiry_added":0,"skipped":0,"conflicts":0,"reasons":{}}
+    result = {"request_id":request_id,"competitor_id":comp,"at":stamp,"discovered":len(cards),"added":0,"duplicates":0,"expiry_added":0,"links_added":0,"skipped":0,"conflicts":0,"reasons":{}}
     def skip(reason):
         result["skipped"] += 1
         result["reasons"][reason] = result["reasons"].get(reason,0)+1
@@ -112,11 +135,20 @@ def apply_batch(payload, data, overrides, config, reviewer, request_id, stamp, d
         # Use only explicit full-year expiry evidence scoped to this card.
         _, end, evidence = dates(title+" "+summary)
         if not evidence or not re.search(r"20\d{2}",str(evidence).translate(str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹","01234567890123456789"))): end=None
+        if not end:
+            found=listing_end(summary) or listing_end(title)
+            if found: end=found[0]
         if counted:
             row=counted[0]; rid=row["id"]; patch=patches.get(rid,{})
             old=patch.get("end_date",row.get("end_date"))
             # Date updates need exact source identity, not just a matching title.
             exact=idurl in [identity(row.get(f)) for f in ("official_campaign_page_url","primary_official_source_url","link")]
+            official_host=_host(listing["url"])
+            has_official=any(_host(patch.get(f,row.get(f)))==official_host for f in ("official_campaign_page_url","primary_official_source_url"))
+            if not exact and not has_official and len(matches)==1 and key_title(row.get("title"))==tk:
+                # Same competitor + same normalized title on its own official listing: the official page becomes the reference.
+                patches.setdefault(rid,{}).update(official_campaign_page_url=url,primary_official_source_url=url)
+                result["links_added"]=result.get("links_added",0)+1; exact=True
             if end and old and str(old)[:10]!=end[:10]: result["conflicts"]+=1;result["duplicates"]+=1;continue
             if end and not old and exact and not row.get("ended_reason") and not ("end_date" in patch and patch["end_date"] is None):
                 start=patch.get("start_date",row.get("start_date"))
