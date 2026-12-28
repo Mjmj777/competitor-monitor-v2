@@ -27,4 +27,19 @@ assert.equal(result.offers.length,2);assert.equal(result.offers[0].title,"Travel
 assert.equal(result.offers[0].url,"https://d360.com/en/offers/travel");assert(!JSON.stringify(result).includes("secret"));
 context.location.href="https://barq.com/ar/offers/";
 vm.runInNewContext("("+fn+")("+JSON.stringify(sites)+")",context);assert.equal(result.error,"source");
+
+// Tiqmo redirects /en/offers to /offers and uses "Show Offer" buttons with plain-text titles; STC puts the date first.
+const lk=(slug,label)=>new El("A",label,{href:"https://tiqmo.com/offers/"+slug});
+const tq=(title,slug)=>new El("DIV",title+"\nShow Offer",{},[new El("P",title),lk(slug,"Show Offer")]);
+const stc=new El("DIV","Valid until 20 Feb 2027\n2% Additional Cashback on purchases",{},[new El("A","Valid until 20 Feb 2027\n2% Additional Cashback on purchases",{href:"https://stcbank.com.sa/en/web/guest/w/2percentcashback"})]);
+const main2=new El("MAIN","",{},[tq("Every Riyal Counts","35"),tq("Zero fees on transfers","34")]);
+context.document={querySelectorAll:s=>main2.querySelectorAll(s)};
+context.location.href="https://tiqmo.com/offers";
+const sites2=[{id:"tiqmo",url:"https://tiqmo.com/en/offers",patterns:["/offers(?:/|\\?).+"]}];
+vm.runInNewContext("("+fn+")("+JSON.stringify(sites2)+")",context);
+assert.equal(result.offers.length,2);assert.equal(result.offers[0].title,"Every Riyal Counts");
+const main3=new El("MAIN","",{},[stc]);context.document={querySelectorAll:s=>main3.querySelectorAll(s)};
+context.location.href="https://www.stcbank.com.sa/en/offers";
+vm.runInNewContext("("+fn+")("+JSON.stringify([{id:"stc-bank",url:"https://www.stcbank.com.sa/en/offers",patterns:["/en/web/guest/w/.+"]}])+")",context);
+assert.equal(result.offers[0].title,"2% Additional Cashback on purchases");assert.match(result.offers[0].summary,/20 Feb 2027/);
 console.log("Mobile scanner card scope, link sanitization, hidden/form exclusion, and source eligibility passed");

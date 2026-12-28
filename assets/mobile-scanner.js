@@ -17,8 +17,9 @@
   function capture(sites) {
     const target="https://competitor-monitors.com/mobile.html#mobile-batch=";
     const finish=value=>completion(target+encodeURIComponent(JSON.stringify(value)));
+    try{
     const host=u=>u.hostname.toLowerCase().replace(/^www\./,"");
-    const path=u=>u.pathname.replace(/\/$/,"").toLowerCase();
+    const path=u=>u.pathname.replace(/\/$/,"").replace(/^\/(?:ar|en)(?=\/|$)/i,"").toLowerCase();
     const loc=new URL(location.href);
     const site=sites.find(s=>host(new URL(s.url))===host(loc)&&path(new URL(s.url))===path(loc));
     if(!site||loc.protocol!=="https:"){finish({error:"source"});return;}
@@ -35,28 +36,31 @@
     const candidates=[...document.querySelectorAll("a[href]")].filter(visible);
     const links=new Map(candidates.map(a=>[a,safe(a)]).filter(([,u])=>u));
     const rows=new Map();
-    const generic=/^(?:learn more|read more|view details|details|view offer|offers?|اعرف المزيد|المزيد|التفاصيل|عرض التفاصيل|العروض)$/i;
+    const generic=/^(?:learn more|read more|view details?|details|view offer(?: details?)?|show offer|show details?|offers?|اعرف المزيد|المزيد|التفاصيل|عرض التفاصيل|العروض)$/i;
+    const dateLine=/^(?:valid\s+(?:until|till|through)|until|ends?|expires?|حتى|ينتهي|صالح)\b/i;
+    const lines=e=>String(e?.innerText||"").split(/\n+/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
     for(const [a,url] of links){
       let node=a,card=a;
       for(let n=0;n<5&&node.parentElement;n++){
-        const parent=node.parentElement;if(!visible(parent)||/^(?:MAIN|BODY|HTML|SECTION)$/i.test(parent.tagName))break;
+        const parent=node.parentElement;if(!visible(parent)||/^(?:MAIN|BODY|HTML)$/i.test(parent.tagName))break;
         const distinct=new Set([...parent.querySelectorAll("a[href]")].map(x=>links.get(x)).filter(Boolean));
         if(distinct.size>1 || text(parent).length>1000)break;
         card=parent; node=parent;
         if(parent.matches("article,li,[class*='card'],[class*='Card']"))break;
       }
       const heading=[...card.querySelectorAll("h1,h2,h3,h4,h5,[role=heading]")].find(el=>visible(el)&&text(el)&&!generic.test(text(el)));
-      const anchorText=text(a);
-      const title=text(heading)||(!generic.test(anchorText)&&anchorText.length<=280?anchorText:"");
+      const first=lines(card).find(l=>l.length>=3&&!generic.test(l)&&!dateLine.test(l));
+      const title=(text(heading)||first||"").slice(0,280);
       const summary=text(card);
-      if(!title||title.length<3||title.length>280||!summary||summary.length<3||generic.test(title))continue;
-      const row={url,title,summary:summary.slice(0,700)};
-      if(!rows.has(url)||rows.get(url).summary.length<row.summary.length)rows.set(url,row);
+      if(!title||title.length<3||generic.test(title)||!summary||summary.length<3)continue;
+      if(!rows.has(url)||rows.get(url).summary.length<summary.length)rows.set(url,{url,title,summary});
     }
-    const result={competitor_id:site.id,url:site.url,offers:[...rows.values()]};
-    const encoded=encodeURIComponent(JSON.stringify(result));
-    if(!result.offers.length||result.offers.length>80||encoded.length>60000||JSON.stringify(result).length>35000){finish({error:"empty_or_large"});return;}
-    finish(result);
+    const pack=max=>{const offers=[...rows.values()].map(r=>({url:r.url,title:r.title,summary:r.summary.slice(0,max)}));const result={competitor_id:site.id,url:site.url,offers};return {result,encoded:encodeURIComponent(JSON.stringify(result))};};
+    let p=pack(700);
+    if(p.encoded.length>60000||JSON.stringify(p.result).length>35000)p=pack(280);
+    if(!p.result.offers.length||p.result.offers.length>80||p.encoded.length>60000||JSON.stringify(p.result).length>35000){finish({error:"empty_or_large"});return;}
+    finish(p.result);
+    }catch(e){finish({error:"exception"});}
   }
   function code(){return "(" + capture.toString() + ")(" + JSON.stringify(manifest.sites.filter(s=>s.allowed).map(({id,url,patterns})=>({id,url,patterns}))) + ");";}
   function render(){

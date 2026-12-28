@@ -46,6 +46,10 @@ def allowed_listing(data, config, comp, source):
     listing = next((s for s in info.get("website_sources", []) if s.get("id") == "offers" and identity(s.get("url")) == identity(candidate)), None)
     if not listing: raise ValueError("Open the configured public offers listing")
     # Fail closed for blocked/failed/unknown sources; this is not a route around robots or access denials.
+    # manual_capture listings are ones the scheduled monitor may not read (robots/edge block/timeouts).
+    # They are still only accepted from the admin's own Safari page view of the configured listing:
+    # no fetching, no scheduling, no navigation; the scanner reads what the person already sees.
+    if listing.get("manual_capture") is True: return listing
     checks = [r for r in data.get("source_status", []) if r.get("source_type") == "website" and r.get("competitor_id") == comp and identity(r.get("url")) == identity(candidate)]
     if not checks or any(r.get("paused_reason") or r.get("success") is not True or not r.get("item_count") or r.get("error") for r in checks):
         raise ValueError("Source is paused, unavailable, or not confirmed healthy; batch capture is disabled")

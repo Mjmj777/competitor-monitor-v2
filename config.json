@@ -312,6 +312,7 @@
       "website_sources": [
         {
           "id": "offers",
+          "manual_capture": true,
           "url": "https://www.stcbank.com.sa/en/offers",
           "sitemap_urls": ["https://stcbank.com.sa/sitemap.xml"],
           "sitemap_include_patterns": ["/en/w/[^/?#]+$", "/w/[^/?#]+$"],
@@ -359,6 +360,7 @@
       "website_sources": [
         {
           "id": "offers",
+          "manual_capture": true,
           "url": "https://barq.com/ar/offers/",
           "link_keywords": [
             "offer",
@@ -457,6 +459,7 @@
       "website_sources": [
         {
           "id": "offers",
+          "manual_capture": true,
           "url": "https://tiqmo.com/en/offers",
           "link_keywords": [
             "offer",
@@ -525,6 +528,7 @@
       "website_sources": [
         {
           "id": "offers",
+          "manual_capture": true,
           "url": "https://www.urpay.com.sa/en/all-offers",
           "link_keywords": [
             "offer",
@@ -584,6 +588,7 @@
       "website_sources": [
         {
           "id": "offers",
+          "manual_capture": true,
           "url": "https://www.alinmapay.com.sa/Offers",
           "link_keywords": [
             "offer",
