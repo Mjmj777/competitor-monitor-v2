@@ -121,6 +121,7 @@ export default {
     // Serve authenticated Cloudflare static assets. GitHub Pages remains a
     // temporary fallback only when the ASSETS binding has not been deployed.
     // ---------------------------------------------------------
+    if (["/mobile.html","/mobile-sources.json"].includes(path) && session.role !== "admin") return new Response("Admin access required", {status:403});
     return serveProtectedContent(request, env);
   },
 };
@@ -569,6 +570,7 @@ const REVIEW_ACTIONS = new Set([
   "delete_item",
   "add_item",
   "capture_mobile",
+  "capture_mobile_batch",
 ]);
 
 function validateAdminJsonRequest(request, session) {
@@ -609,6 +611,15 @@ function validReviewPayload(payload) {
   if (payload.action === "set_site_layout" && !new Set(["classic", "intelligence-os", "fan"]).has(String(payload.layout || ""))) return "Unknown site layout";
   if (new Set(["edit_item", "delete_item"]).has(payload.action) && payload.item_ids.length !== 1) return "Edit one record at a time";
   if (payload.action === "add_item" && (!/^[a-z0-9-]{2,60}$/.test(String(payload.competitor_id || "")) || !payload.official_source_url)) return "Competitor and official source URL are required";
+  if (payload.action === "capture_mobile_batch") {
+    if (payload.item_ids.length !== 1 || payload.item_ids[0] !== "new:mobile-batch" || payload.capture_public !== true) return "Invalid public batch request";
+    if (!mobileCaptureSource(payload.competitor_id,payload.official_source_url)) return "Invalid batch source";
+    if (!Array.isArray(payload.offers) || !payload.offers.length || payload.offers.length > 80) return "Invalid batch size";
+    for (const row of payload.offers) {
+      if (!row || !mobileCaptureSource(payload.competitor_id,row.url) || typeof row.title !== "string" || !row.title.trim() || row.title.length > 280 ||
+          typeof row.summary !== "string" || !row.summary.trim() || row.summary.length > 700) return "Invalid batch offer";
+    }
+  }
   if (payload.action === "capture_mobile") {
     if (payload.item_ids.length !== 1 || payload.item_ids[0] !== "new:mobile") return "Invalid mobile capture request";
     if (payload.capture_public !== true) return "Confirm public offer information only";
@@ -677,6 +688,32 @@ async function handleReview(request, env, session) {
   }
   const invalid = validReviewPayload(payload);
   if (invalid) return jsonResponse({ error: "invalid_review", message: invalid }, 400);
+  if (payload.action === "capture_mobile_batch") {
+    // Fail closed using the latest published monitor health. Do not use mobile
+    // ingestion as a fallback for a paused or access-denied automated source.
+    try {
+      const manifest = await env.ASSETS.fetch(new Request(new URL("/mobile-sources.json",request.url)));
+      if (!manifest.ok) throw new Error("manifest unavailable");
+      const {sites} = await manifest.json();
+      const base = value => mobileCaptureSource(payload.competitor_id,value)?.replace("https://www.","https://").replace(/\/$/,"");
+      const site = sites.find(s => s.id === payload.competitor_id && s.allowed === true && base(s.url) === base(payload.official_source_url));
+      if (!site) return jsonResponse({error:"source_paused",message:"This source is not currently eligible for batch collection."},409);
+      const offers = payload.offers.map(row => {
+        let url = mobileCaptureSource(payload.competitor_id,row.url);
+        let raw = new URL(row.url);
+        if (payload.competitor_id === "mobily-pay" && /\/offer-details\.html$/i.test(raw.pathname)) {
+          const id = raw.searchParams.getAll("id");
+          if (id.length !== 1 || !/^offer-[a-zA-Z0-9-]{1,45}$/.test(id[0])) throw new Error("Invalid offer locator");
+          url += "?id=" + encodeURIComponent(id[0]);
+        }
+        return {url,title:row.title.trim(),summary:row.summary.trim()};
+      });
+      payload = {action:"capture_mobile_batch",item_ids:["new:mobile-batch"],capture_public:true,
+        competitor_id:site.id,official_source_url:site.url,offers};
+      // Workflow dispatch input has a bounded size.
+      if (textToBase64Url(JSON.stringify(payload)).length > 60000) return jsonResponse({error:"payload_too_large",message:"Batch is too large; use a smaller page."},413);
+    } catch { return jsonResponse({error:"batch_unavailable",message:"Batch source manifest or offer locator is invalid."},409); }
+  }
   if (payload.action === "capture_mobile") {
     // Only the explicitly shared public fields are sent to the public repository workflow.
     payload = {

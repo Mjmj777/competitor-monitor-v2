@@ -26,30 +26,6 @@
           <small id="review-scan-summary" class="review-scan-summary"></small>
         </div>
       </section>
-      <section id="mobile-capture" class="section review-controls">
-        <h2 id="mc-heading">Mobile Capture</h2>
-        <p id="mc-intro">Send a public offer that you have opened and reviewed on your phone. It will enter the review queue, not the offer totals.</p>
-        <form id="mc-form">
-          <div class="filter-grid">
-            <label><span id="mc-competitor-label">Competitor</span><select id="mc-competitor" required></select></label>
-            <button type="button" id="mc-open" class="button button--secondary">Open offers</button>
-            <label><span id="mc-category-label">Category</span><select id="mc-category"></select></label>
-            <label><span id="mc-url-label">Public official URL</span><input id="mc-url" type="url" inputmode="url" placeholder="https://…" maxlength="1800" required></label>
-            <label><span id="mc-title-label">Offer title</span><input id="mc-title" maxlength="280" required></label>
-            <label><span id="mc-text-label">Selected offer text</span><textarea id="mc-text" rows="5" maxlength="3000" required></textarea></label>
-          </div>
-          <p><label><input id="mc-public" type="checkbox" required> <span id="mc-public-label">I confirm this is public offer information only. No credentials, personal data, or private screenshots. Submissions are stored in a public repository.</span></label></p>
-          <button id="mc-submit" class="button button--primary" type="submit">Send for review</button>
-          <p id="mc-status" role="status" aria-live="polite"></p>
-        </form>
-        <details>
-          <summary id="mc-shortcut-title">iPhone Safari shortcut — one-time setup</summary>
-          <ol id="mc-shortcut-steps"></ol>
-          <button id="mc-copy" class="button button--secondary" type="button">Copy shortcut script</button>
-          <textarea id="mc-shortcut-code" rows="5" readonly aria-label="Safari shortcut script" spellcheck="false" style="width:100%;font-family:monospace"></textarea>
-          <p id="mc-copy-status" role="status" aria-live="polite"></p>
-        </details>
-      </section>
       <section class="section review-controls">
         <div class="filter-grid">
           <label><span data-i18n="search"></span><input id="review-search" type="search" data-i18n-placeholder="searchPlaceholder"></label>
@@ -82,6 +58,6 @@
   <footer class="footer"><span>Competitor Intelligence Dashboard</span><a class="footer-signout" href="/__logout" data-i18n="signOut"></a></footer>
   <script src="assets/common.js?v=5.22.0-r6" defer></script>
   <script src="assets/review.js?v=5.22.0-r6" defer></script>
-  <script src="assets/mobile-capture.js?v=1" defer></script>
+  <script src="assets/mobile-legacy-redirect.js?v=1" defer></script>
 </body>
 </html>

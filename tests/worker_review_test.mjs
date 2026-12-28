@@ -92,3 +92,18 @@ const crossOrigin = await worker.fetch(new Request("https://competitor-monitors.
 }),env);
 assert.equal(crossOrigin.status,403);
 console.log("Mobile capture Admin and public source checks passed");
+
+const batchSite = {id:"d360-bank",url:"https://d360.com/en/offers",allowed:true};
+env.ASSETS = {fetch:async req => new URL(req.url).pathname==="/mobile-sources.json"?Response.json({sites:[batchSite]}):new Response("asset")};
+const batch={action:"capture_mobile_batch",item_ids:["new:mobile-batch"],capture_public:true,competitor_id:"d360-bank",official_source_url:batchSite.url,offers:[{url:batchSite.url+"/cashback?token=secret#private",title:"Cashback offer",summary:"Earn 10% cashback.",privateField:"not forwarded"}]};
+assert.equal((await post(batch)).status,202);
+assert.equal(dispatchedPayload.offers[0].url,batchSite.url+"/cashback");
+assert.equal(dispatchedPayload.offers[0].privateField,undefined);
+assert.equal((await post(batch,viewer)).status,403);
+assert.equal((await post({...batch,capture_public:false})).status,400);
+assert.equal((await post({...batch,offers:[{...batch.offers[0],url:"https://evil.example/offer"}]})).status,400);
+batchSite.allowed=false;
+assert.equal((await post(batch)).status,409,"Paused source cannot be imported from mobile");
+assert.equal((await worker.fetch(new Request("https://competitor-monitors.com/mobile.html",{headers:{Cookie:viewer}}),env)).status,403);
+assert.equal((await worker.fetch(new Request("https://competitor-monitors.com/mobile-sources.json",{headers:{Cookie:viewer}}),env)).status,403);
+console.log("Mobile batch Admin, host validation, and blocked-source protections passed");
