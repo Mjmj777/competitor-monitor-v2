@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-28T11:04:54.347337+00:00",
+  "updated_at": "2026-12-28T11:41:37.699533+00:00",
   "site_preferences": {
     "home_layout": "fan",
     "updated_at": "2026-12-22T07:45:37.747294+00:00",
@@ -3370,6 +3370,19 @@
       "reviewed_by": "admin",
       "reviewed_at": "2026-12-28T11:20:00+00:00",
       "review_request_id": "official-links-2026-12-28"
+    },
+    "detected:d360-bank:d0977af8ea41b12760a3": {
+      "content_type": "campaign",
+      "suggested_record_type": "campaign",
+      "campaign_category": "other",
+      "review_required": false,
+      "review_reasons": [],
+      "review_decision": "confirm_campaign",
+      "review_approved": true,
+      "manual_override": true,
+      "reviewed_by": "admin",
+      "reviewed_at": "2026-12-28T11:41:37.699533+00:00",
+      "review_request_id": "57bfe0b7-9a05-40e4-8fab-2e157c5b6722"
     }
   },
   "new_items": [
@@ -4024,6 +4037,19 @@
         "site:home-layout"
       ],
       "layout": "fan"
+    },
+    {
+      "request_id": "57bfe0b7-9a05-40e4-8fab-2e157c5b6722",
+      "reviewed_at": "2026-12-28T11:41:37.699533+00:00",
+      "reviewed_by": "admin",
+      "action": "confirm_campaign",
+      "item_ids": [
+        "detected:d360-bank:d0977af8ea41b12760a3"
+      ],
+      "campaign_id": "detected:d360-bank:d0977af8ea41b12760a3",
+      "record_ids": [
+        "detected:d360-bank:d0977af8ea41b12760a3"
+      ]
     }
   ],
   "mobile_scan_history": [
