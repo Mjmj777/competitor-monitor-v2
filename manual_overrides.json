@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "updated_at": "2026-12-28T13:01:45.854974+00:00",
+  "updated_at": "2026-12-29T16:33:13.156618+00:00",
   "site_preferences": {
     "home_layout": "fan",
     "updated_at": "2026-12-22T07:45:37.747294+00:00",
@@ -4055,6 +4055,19 @@
       "end_date_basis": "admin_marked_expired",
       "end_date_estimated": false,
       "end_date_evidence_type": "admin_decision"
+    },
+    "detected:stc-bank:1971eae04c5a15cc8860": {
+      "review_required": false,
+      "review_reasons": [],
+      "review_decision": "mark_expired",
+      "reviewed_by": "admin",
+      "reviewed_at": "2026-12-29T16:33:13.156618+00:00",
+      "review_request_id": "c453cfe3-a49e-422c-8d63-3678a27d888e",
+      "content_type": "campaign",
+      "review_approved": true,
+      "manual_override": true,
+      "active": false,
+      "current_status": "Expired"
     }
   },
   "new_items": [
@@ -4794,6 +4807,17 @@
       "action": "mark_expired",
       "item_ids": [
         "detected:mobily-pay:a691781dddfa56fdbb52"
+      ],
+      "campaign_id": null,
+      "record_ids": []
+    },
+    {
+      "request_id": "c453cfe3-a49e-422c-8d63-3678a27d888e",
+      "reviewed_at": "2026-12-29T16:33:13.156618+00:00",
+      "reviewed_by": "admin",
+      "action": "mark_expired",
+      "item_ids": [
+        "detected:stc-bank:1971eae04c5a15cc8860"
       ],
       "campaign_id": null,
       "record_ids": []
